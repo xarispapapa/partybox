@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#42f1e7" />
+    <title>PartyBox | Join a game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { color-scheme: light; font-family: 'Fredoka', sans-serif; }
+      body { background-color: #42f1e7; background-image: radial-gradient(#17103225 1px, transparent 1px); background-size: 24px 24px; }
+      .mono { font-family: 'Space Mono', monospace; }
+      .display { font-family: 'Fredoka', sans-serif; font-weight: 700; letter-spacing: .02em; }
+      input, textarea { font: inherit; }
+      .mobile-card { border: 4px solid #090812; border-radius: 22px; box-shadow: 9px 9px 0 #090812; }
+      .tap-button { border: 4px solid #090812; box-shadow: 7px 7px 0 #090812; touch-action: manipulation; transition: transform 110ms ease, box-shadow 110ms ease; }
+      .tap-button:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #090812; }
+      @keyframes arrive { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes celebrate { 0% { transform: scale(.7) rotate(-5deg); opacity: 0; } 75% { transform: scale(1.05) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+      main { animation: arrive 480ms ease-out both; }
+      .celebrate { animation: celebrate 420ms cubic-bezier(.2, 1.4, .45, 1) both; }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+    </style>
+  </head>
+  <body class="min-h-screen text-[#171032]">
+    <main class="mx-auto flex min-h-screen w-full max-w-md flex-col px-6 pb-8 pt-7 sm:px-8">
+      <header class="flex items-center gap-3">
+        <span class="display grid h-11 w-11 place-items-center rounded-xl border-4 border-black bg-[#ff4fc8] text-2xl text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">P</span>
+        <span class="display text-2xl tracking-wide">PARTYBOX</span>
+        <span class="mono ml-auto text-[9px] uppercase tracking-[.12em] text-[#171032]/60">Player</span>
+      </header>
+
+      <section id="join-panel" class="mobile-card my-auto -mx-3 bg-[#fff35b] p-5 sm:-mx-4 sm:p-7">
+        <p class="mono mb-3 text-[10px] font-bold uppercase tracking-[.16em] text-[#171032]/70">Game night starts here</p>
+        <h1 class="display text-5xl leading-[.9] sm:text-6xl">Grab a seat!</h1>
+        <p class="mt-4 text-base font-medium leading-6 text-[#171032]/75">Pick a name and enter the room code from the big screen.</p>
+
+        <form id="join-form" class="mt-8 space-y-5">
+          <label class="block">
+            <span class="mb-2 block text-center text-sm font-bold uppercase tracking-wide">Your name</span>
+            <input id="player-name" name="name" type="text" maxlength="20" autocomplete="nickname" required placeholder="e.g. Alex" class="w-full rounded-xl border-4 border-black bg-white px-4 py-4 text-center text-lg font-semibold outline-none placeholder:text-[#171032]/35 focus:ring-4 focus:ring-[#ff4fc8]" />
+          </label>
+          <label class="block">
+            <span class="mb-2 block text-center text-sm font-bold uppercase tracking-wide">Room code</span>
+            <input id="room-code" name="room" type="text" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocapitalize="characters" autocomplete="off" required placeholder="ABCD" class="display w-full rounded-xl border-4 border-black bg-white px-4 py-3 text-center text-3xl uppercase tracking-[.18em] outline-none placeholder:text-[#171032]/35 focus:ring-4 focus:ring-[#4ff7ff]" />
+          </label>
+          <p id="form-error" class="hidden text-sm font-medium text-[#c64131]" role="alert"></p>
+          <button id="join-button" type="submit" class="tap-button display flex min-h-16 w-full items-center justify-center gap-2 rounded-xl bg-[#ff4fc8] px-5 py-4 text-3xl text-black focus:outline-none focus:ring-4 focus:ring-[#171032] disabled:cursor-wait disabled:opacity-60 active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            JOIN THE LOBBY <span aria-hidden="true">&#8594;</span>
+          </button>
+        </form>
+      </section>
+
+      <section id="waiting-panel" class="mobile-card celebrate my-auto hidden bg-[#ff4fc8] p-6" aria-live="polite">
+        <div class="mb-6 grid h-16 w-16 place-items-center rounded-full border-4 border-black bg-[#fff35b] text-3xl font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">&#10003;</div>
+        <p class="mono mb-3 text-[10px] font-bold uppercase tracking-[.16em]">You're in!</p>
+        <h1 id="waiting-message" class="display text-5xl leading-[.9]">Look at the TV!</h1>
+        <p id="joined-as" class="mt-4 text-lg font-semibold"></p>
+        <p class="mono mt-7 border-t-2 border-dashed border-black/30 pt-4 text-[10px] uppercase tracking-[.14em]">Room <span id="waiting-room-code" class="font-bold"></span></p>
+      </section>
+
+      <section id="mobile-game-panel" class="mobile-card my-auto hidden bg-[#fff35b] p-5 sm:p-6" aria-live="polite">
+        <p id="mobile-game-phase" class="mono mb-3 text-[10px] font-bold uppercase tracking-[.16em] text-[#171032]/65"></p>
+        <h1 id="mobile-prompt" class="display text-4xl leading-[.95] sm:text-5xl"></h1>
+        <p id="mobile-status" class="mt-4 text-base font-medium leading-6 text-[#171032]/75"></p>
+
+        <form id="answer-form" class="mt-7 hidden space-y-4">
+          <label class="block">
+            <span class="mb-2 block text-center text-sm font-bold uppercase tracking-wide">Your believable answer</span>
+            <textarea id="answer-input" maxlength="120" rows="3" required placeholder="Make it sound real..." class="w-full resize-none rounded-xl border-4 border-black bg-white px-4 py-4 text-center text-lg font-semibold outline-none placeholder:text-[#171032]/35 focus:ring-4 focus:ring-[#4ff7ff]"></textarea>
+          </label>
+          <p id="answer-error" class="hidden text-sm font-medium text-[#c64131]" role="alert"></p>
+          <button id="answer-button" type="submit" class="tap-button display flex min-h-14 w-full items-center justify-center rounded-xl bg-[#4ff7ff] px-5 py-3 text-2xl text-black focus:outline-none focus:ring-4 focus:ring-[#171032] disabled:cursor-wait disabled:opacity-60 active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">Submit answer</button>
+        </form>
+
+        <div id="mobile-choices" class="mt-7 hidden grid gap-3" aria-label="Vote for the true answer"></div>
+
+        <section id="mobile-results" class="mt-8 hidden border-t-2 border-dashed border-black/30 pt-6">
+          <p class="mono text-[10px] font-bold uppercase tracking-[.18em] text-[#171032]/70">Round results</p>
+          <ol id="mobile-revealed-choices" class="mt-4 space-y-3"></ol>
+          <ol id="mobile-scoreboard" class="mt-7 divide-y divide-[#102b24]/10"></ol>
+        </section>
+      </section>
+
+      <p class="mono mt-auto border-t-2 border-black/20 pt-4 text-center text-[9px] font-bold uppercase tracking-[.12em] text-[#171032]/55">One screen. All your phones.</p>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io({ auth: { role: 'player' } });
+      const form = document.getElementById('join-form');
+      const roomCodeInput = document.getElementById('room-code');
+      const joinButton = document.getElementById('join-button');
+      const formError = document.getElementById('form-error');
+      const mobileGamePanel = document.getElementById('mobile-game-panel');
+      const answerForm = document.getElementById('answer-form');
+      const answerButton = document.getElementById('answer-button');
+      const answerError = document.getElementById('answer-error');
+      const choicesPanel = document.getElementById('mobile-choices');
+      const mobileResults = document.getElementById('mobile-results');
+      const queryRoomCode = new URLSearchParams(window.location.search).get('room');
+
+      if (queryRoomCode) {
+        roomCodeInput.value = queryRoomCode.trim().slice(0, 4).toUpperCase();
+        document.getElementById('player-name').focus();
+      }
+
+      socket.on('connect_error', () => {
+        formError.textContent = 'Could not connect to the game. Check your Wi-Fi and try again.';
+        formError.classList.remove('hidden');
+      });
+
+      roomCodeInput.addEventListener('input', () => {
+        roomCodeInput.value = roomCodeInput.value.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        formError.classList.add('hidden');
+        if (!socket.connected) {
+          formError.textContent = 'Still connecting to the game. Try again in a moment.';
+          formError.classList.remove('hidden');
+          return;
+        }
+        joinButton.disabled = true;
+
+        socket.emit('joinRoom', {
+          name: document.getElementById('player-name').value.trim(),
+          roomCode: roomCodeInput.value.trim().toUpperCase()
+        }, (result) => {
+          joinButton.disabled = false;
+
+          if (!result?.ok) {
+            formError.textContent = result?.error || 'Could not join the room. Try again.';
+            formError.classList.remove('hidden');
+            return;
+          }
+
+          document.getElementById('join-panel').classList.add('hidden');
+          document.getElementById('waiting-panel').classList.remove('hidden');
+          document.getElementById('joined-as').textContent = `Playing as ${result.name}`;
+          document.getElementById('waiting-room-code').textContent = roomCodeInput.value;
+        });
+      });
+
+      answerForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        answerError.classList.add('hidden');
+        answerButton.disabled = true;
+        socket.emit('submit-answer', { answer: document.getElementById('answer-input').value }, (result) => {
+          answerButton.disabled = false;
+          if (!result?.ok) {
+            answerError.textContent = result?.error || 'Could not submit your answer.';
+            answerError.classList.remove('hidden');
+            return;
+          }
+          answerForm.classList.add('hidden');
+          document.getElementById('mobile-status').textContent = 'Answer submitted. Hang tight while everyone finishes.';
+        });
+      });
+
+      socket.on('round-started', ({ prompt, roundNumber }) => {
+        document.getElementById('waiting-panel').classList.add('hidden');
+        mobileGamePanel.classList.remove('hidden');
+        document.getElementById('mobile-game-phase').textContent = `Round ${roundNumber} · Write your bluff`;
+        document.getElementById('mobile-prompt').textContent = prompt;
+        document.getElementById('mobile-status').textContent = 'Write a believable answer that could fool the other players.';
+        answerForm.classList.remove('hidden');
+        choicesPanel.classList.add('hidden');
+        mobileResults.classList.add('hidden');
+        document.getElementById('answer-input').value = '';
+      });
+
+      socket.on('voting-started', ({ choices, yourAnswer }) => {
+        document.getElementById('mobile-game-phase').textContent = 'Vote for the truth';
+        document.getElementById('mobile-status').textContent = `Your bluff: “${yourAnswer}” · Pick the real answer below.`;
+        answerForm.classList.add('hidden');
+        mobileResults.classList.add('hidden');
+        choicesPanel.replaceChildren();
+        choices.forEach(({ id, text }, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'tap-button flex min-h-16 w-full items-start gap-3 rounded-xl bg-[#4ff7ff] p-4 text-left text-[#171032] focus:outline-none focus:ring-4 focus:ring-[#ff4fc8] active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-60';
+          const number = document.createElement('span');
+          number.className = 'mono grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-black bg-[#ff4fc8] text-[10px] font-bold';
+          number.textContent = String(index + 1).padStart(2, '0');
+          const label = document.createElement('span');
+          label.className = 'text-base font-semibold leading-6';
+          label.textContent = text;
+          button.append(number, label);
+          button.addEventListener('click', () => {
+            for (const choiceButton of choicesPanel.querySelectorAll('button')) choiceButton.disabled = true;
+            socket.emit('vote-answer', { choiceId: id }, (result) => {
+              if (!result?.ok) {
+                document.getElementById('mobile-status').textContent = result?.error || 'Could not submit your vote.';
+                for (const choiceButton of choicesPanel.querySelectorAll('button')) choiceButton.disabled = false;
+                return;
+              }
+              choicesPanel.classList.add('hidden');
+              document.getElementById('mobile-status').textContent = 'Vote counted. Waiting for the results.';
+            });
+          });
+          choicesPanel.append(button);
+        });
+        choicesPanel.classList.remove('hidden');
+      });
+
+      socket.on('round-results', ({ choices, scores, roundNumber }) => {
+        document.getElementById('mobile-game-phase').textContent = `Round ${roundNumber} · Results`;
+        document.getElementById('mobile-prompt').textContent = 'The truth comes out.';
+        document.getElementById('mobile-status').textContent = 'Correct guesses earn 1,000 points. Each vote for a bluff earns its author 500.';
+        answerForm.classList.add('hidden');
+        choicesPanel.classList.add('hidden');
+        mobileResults.classList.remove('hidden');
+
+        const revealedChoices = document.getElementById('mobile-revealed-choices');
+        revealedChoices.replaceChildren();
+        choices.forEach((choice) => {
+          const item = document.createElement('li');
+          item.className = `rounded-xl border-4 border-black p-4 text-[#171032] shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] ${choice.isCorrect ? 'bg-[#4ff7ff]' : 'bg-white'}`;
+          const answer = document.createElement('p');
+          answer.className = 'text-sm font-semibold';
+          answer.textContent = choice.text;
+          const details = document.createElement('p');
+          details.className = 'mono mt-2 text-[9px] font-bold uppercase text-[#171032]/65';
+          details.textContent = choice.isCorrect ? `Correct answer · ${choice.votes} vote${choice.votes === 1 ? '' : 's'}` : `Bluff by ${choice.author} · ${choice.votes} vote${choice.votes === 1 ? '' : 's'}`;
+          item.append(answer, details);
+          revealedChoices.append(item);
+        });
+
+        const scoreboard = document.getElementById('mobile-scoreboard');
+        scoreboard.replaceChildren();
+        scores.forEach((player, index) => {
+          const item = document.createElement('li');
+          item.className = 'flex items-center gap-3 py-3';
+          const rank = document.createElement('span');
+          rank.className = 'mono grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-black bg-[#ff4fc8] text-[10px] font-bold';
+          rank.textContent = String(index + 1).padStart(2, '0');
+          const name = document.createElement('span');
+          name.className = 'min-w-0 flex-1 truncate text-sm font-bold';
+          name.textContent = player.name;
+          const earned = document.createElement('span');
+          earned.className = 'mono text-[10px] font-bold text-[#171032]';
+          earned.textContent = `+${player.roundPoints}`;
+          const total = document.createElement('span');
+          total.className = 'mono w-16 text-right text-[10px] font-bold';
+          total.textContent = `${player.score} pts`;
+          item.append(rank, name, earned, total);
+          scoreboard.append(item);
+        });
+      });
+
+      socket.on('round-cancelled', ({ message }) => {
+        mobileGamePanel.classList.add('hidden');
+        document.getElementById('waiting-panel').classList.remove('hidden');
+        document.getElementById('waiting-message').textContent = message;
+      });
+
+      socket.on('host-disconnected', () => {
+        formError.textContent = 'The host has closed this room. Ask them to start a new one.';
+        formError.classList.remove('hidden');
+        document.getElementById('waiting-panel').classList.add('hidden');
+        document.getElementById('join-panel').classList.remove('hidden');
+      });
+    </script>
+  </body>
+</html>

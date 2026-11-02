@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171032" />
+    <title>PartyBox | Host</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { color-scheme: dark; font-family: 'Fredoka', sans-serif; }
+      body { background-color: #171032; background-image: radial-gradient(circle at 12% 15%, rgba(255, 70, 205, .2), transparent 28%), radial-gradient(circle at 88% 30%, rgba(62, 241, 255, .16), transparent 28%), radial-gradient(#ffffff24 1px, transparent 1px); background-size: auto, auto, 28px 28px; animation: backdrop-drift 24s ease-in-out infinite alternate; }
+      .mono { font-family: 'Space Mono', monospace; }
+      .display { font-family: 'Fredoka', sans-serif; font-weight: 700; letter-spacing: .02em; }
+      .party-mark { box-shadow: 4px 4px 0 #000, 0 0 24px rgba(255, 70, 205, .6); }
+      .game-card { min-height: 220px; border-width: 4px; border-color: #090812; box-shadow: 8px 8px 0 #090812; transition: transform 180ms ease, box-shadow 180ms ease; }
+      .game-card[aria-pressed="true"] { outline: 3px solid #fff35b; outline-offset: 3px; }
+      .game-card:focus-visible { outline: 4px solid #fff35b; outline-offset: 4px; }
+      .room-sticker { transform: rotate(-3deg); box-shadow: 8px 8px 0 #090812; }
+      .room-glow { text-shadow: 0 3px 0 rgba(0,0,0,.18), 0 0 18px rgba(255,255,255,.9); }
+      .player-note { border: 3px solid #090812; color: #171032; box-shadow: 4px 5px 0 #090812; transform: rotate(-2deg); }
+      .player-note:nth-child(even) { transform: rotate(2deg); }
+      @keyframes backdrop-drift { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 24px 18px, -20px 24px, 28px 28px; } }
+      @keyframes pop-note { 0% { opacity: 0; transform: scale(.65) rotate(-8deg); } 75% { opacity: 1; transform: scale(1.08) rotate(2deg); } 100% { opacity: 1; transform: scale(1) rotate(-2deg); } }
+      .pop-note { animation: pop-note 420ms cubic-bezier(.2, 1.4, .45, 1) both; }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+    </style>
+  </head>
+  <body class="min-h-screen text-white">
+    <main class="mx-auto flex min-h-screen max-w-7xl flex-col px-5 py-5 sm:px-8 sm:py-7">
+      <header class="flex items-center justify-between border-b border-white/15 pb-5">
+        <a href="/host.html" class="flex items-center gap-3 text-lg font-bold tracking-tight" aria-label="PartyBox home">
+          <span class="party-mark display grid h-10 w-10 place-items-center rounded-xl border-2 border-black bg-[#ff46cd] text-2xl text-black">P</span>
+          <span class="display text-2xl tracking-wide">PARTYBOX</span><span class="mono text-[10px] font-normal text-white/50"> / GAME NIGHT</span>
+        </a>
+        <div class="mono flex items-center gap-2 text-xs uppercase tracking-wide text-white/65">
+          <span id="connection-dot" class="h-3 w-3 rounded-full border-2 border-black bg-[#4ff7ff]"></span>
+          <span id="connection-label">Connecting</span>
+        </div>
+      </header>
+
+      <section id="lobby-panel" class="grid flex-1 items-start gap-8 py-8 lg:grid-cols-[1.45fr_.75fr] lg:gap-10 lg:py-10">
+        <div class="lobby-enter min-w-0">
+          <div class="mb-8">
+            <p class="mono mb-3 text-[10px] uppercase tracking-[.18em] text-[#4ff7ff]">Phone access · <span id="local-ip">Finding your network...</span></p>
+            <h1 class="display max-w-3xl text-5xl leading-[.95] text-[#fff35b] sm:text-7xl">Pick your kind<br class="hidden sm:block" /> of chaos!</h1>
+            <p class="mt-4 max-w-xl text-lg leading-7 text-white/75">Choose a game, get your friends in, and let the living room get loud.</p>
+          </div>
+
+          <div class="mb-3 flex items-end justify-between gap-4">
+            <h2 class="display text-3xl text-white">Choose a game</h2>
+            <span class="mono text-[10px] uppercase tracking-[.16em] text-[#4ff7ff]">3 games · 1 screen</span>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <button type="button" class="game-card rounded-2xl bg-[#ff4fc8] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="bluff" aria-pressed="true">
+              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">01 · Ready to play</span>
+              <span class="game-name display mt-7 block text-4xl leading-[.9]">The Bluff<br />Game</span>
+              <span class="mt-4 block text-sm font-semibold">Make it up. Sell the truth.</span>
+            </button>
+            <button type="button" class="game-card rounded-2xl bg-[#4ff7ff] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="pitch" aria-pressed="false">
+              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">02 · Coming soon</span>
+              <span class="game-name display mt-7 block text-4xl leading-[.9]">Marketing<br />Pitch</span>
+              <span class="mt-4 block text-sm font-semibold">Sell the world's weirdest idea.</span>
+            </button>
+            <button type="button" class="game-card rounded-2xl bg-[#fff35b] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="defuse" aria-pressed="false">
+              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">03 · Coming soon</span>
+              <span class="game-name display mt-7 block text-4xl leading-[.9]">Co-op<br />Defuse</span>
+              <span class="mt-4 block text-sm font-semibold">Talk fast. Cut the right wire.</span>
+            </button>
+          </div>
+          <p id="selection-message" class="mono mt-5 min-h-5 text-[10px] uppercase tracking-wide text-white/65" aria-live="polite">The Bluff Game is selected.</p>
+        </div>
+
+        <aside class="lobby-enter-delay w-full rounded-2xl border-4 border-black bg-[#28204b] p-5 shadow-[9px_9px_0px_0px_rgba(0,0,0,1)] sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="mono text-[10px] uppercase tracking-[.2em] text-[#4ff7ff]">Join the party</p>
+              <h2 class="display mt-1 text-3xl">Room code</h2>
+            </div>
+            <span class="mono rounded-full border-2 border-black bg-[#ff4fc8] px-3 py-1 text-[9px] font-bold uppercase tracking-wide text-black">Host screen</span>
+          </div>
+          <div class="room-sticker mt-4 inline-block rounded-xl border-4 border-black bg-[#fff35b] px-5 py-2 text-black">
+            <p id="room-code" class="display room-glow min-h-[4.3rem] text-6xl leading-none tracking-[.12em] sm:text-7xl" aria-live="polite">----</p>
+          </div>
+          <div class="mt-5 flex items-center gap-4 rounded-xl border-4 border-black bg-white p-3 text-[#171032] shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]">
+            <img id="qr-code" class="block h-28 w-28 shrink-0 border-2 border-black bg-white object-contain" alt="Scan to open the mobile join screen" />
+            <p id="qr-fallback" class="hidden w-28 shrink-0 text-center text-xs leading-5">QR code unavailable. Use the room code and address shown here.</p>
+            <div class="min-w-0">
+              <p class="font-semibold">Scan to join</p>
+              <p class="mono mt-1 break-all text-[10px] leading-5 text-[#171032]/70">Or visit <span id="join-address" class="font-bold text-[#171032]">the address on this screen</span></p>
+            </div>
+          </div>
+          <p id="network-help" class="mono mt-3 hidden rounded-lg border-2 border-black bg-[#fff35b] p-3 text-[10px] leading-4 text-black">For phone access, set Codespaces port 3000 visibility to Public in the Ports panel.</p>
+          <div class="mt-6 border-t-2 border-dashed border-white/25 pt-5">
+            <div class="flex items-end justify-between">
+              <div>
+                <p class="mono text-[10px] uppercase tracking-[.18em] text-[#4ff7ff]">Players</p>
+                <h3 class="display mt-1 text-3xl">Who's here?</h3>
+              </div>
+              <p id="player-count" class="mono rounded-full border-2 border-black bg-[#4ff7ff] px-3 py-1 text-[10px] font-bold text-black" aria-live="polite">0 players</p>
+            </div>
+            <ul id="player-list" class="mt-3 grid grid-cols-2 gap-3" aria-live="polite">
+              <li id="empty-state" class="col-span-2 rounded-lg border-2 border-dashed border-white/30 p-4 text-center text-sm text-white/55">Waiting for your first player...</li>
+            </ul>
+            <p id="host-message" class="mt-3 min-h-5 text-sm text-[#ffab94]" role="status"></p>
+            <button id="start-round-button" type="button" disabled class="display mt-4 flex min-h-14 w-full items-center justify-center rounded-xl border-4 border-black bg-[#fff35b] px-5 py-3 text-2xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:cursor-not-allowed disabled:opacity-40">Start The Bluff Game</button>
+          </div>
+        </aside>
+      </section>
+
+      <section id="game-panel" class="hidden flex-1 py-10 sm:py-14" aria-live="polite">
+        <div class="mx-auto w-full max-w-4xl">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+            <p id="game-phase" class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">Round</p>
+            <p class="mono rounded-full border-2 border-black bg-[#ff4fc8] px-3 py-1 text-[10px] uppercase text-black">Room <span id="game-room-code"></span></p>
+          </div>
+          <h1 id="game-heading" class="display mt-8 max-w-3xl text-5xl leading-[.98] text-[#fff35b] sm:text-7xl"></h1>
+          <p id="game-description" class="mt-4 text-lg text-white/75"></p>
+          <p id="round-progress" class="mono mt-8 inline-block rounded-full border-2 border-black bg-[#4ff7ff] px-4 py-2 text-xs font-bold text-black" aria-live="polite"></p>
+          <ol id="host-choices" class="mt-8 grid gap-3 sm:grid-cols-2"></ol>
+          <div id="results-panel" class="mt-10 hidden border-t border-white/15 pt-8">
+            <div class="grid gap-10 md:grid-cols-[1.1fr_.9fr]">
+              <div>
+                <p class="mono text-xs uppercase tracking-[.18em] text-[#c4f06a]">Answer reveal</p>
+                <ol id="revealed-choices" class="mt-4 space-y-3"></ol>
+              </div>
+              <div>
+                <p class="mono text-xs uppercase tracking-[.18em] text-[#c4f06a]">Scoreboard</p>
+                <ol id="scoreboard" class="mt-4 divide-y divide-white/10"></ol>
+              </div>
+            </div>
+            <button id="next-round-button" type="button" class="display mt-8 flex min-h-14 items-center justify-center rounded-xl border-4 border-black bg-[#fff35b] px-7 py-3 text-2xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">Next round!</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="mono flex justify-between border-t-2 border-white/20 pt-4 text-[9px] uppercase tracking-[.12em] text-white/45">
+        <span>PartyBox · Local game night</span>
+        <span>Host display</span>
+      </footer>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io({ auth: { role: 'host' } });
+      const roomCodeElement = document.getElementById('room-code');
+      const qrCodeImage = document.getElementById('qr-code');
+      const qrFallback = document.getElementById('qr-fallback');
+      const playerList = document.getElementById('player-list');
+      const playerCount = document.getElementById('player-count');
+      const connectionLabel = document.getElementById('connection-label');
+      const connectionDot = document.getElementById('connection-dot');
+      const lobbyPanel = document.getElementById('lobby-panel');
+      const gamePanel = document.getElementById('game-panel');
+      const startRoundButton = document.getElementById('start-round-button');
+      const hostMessage = document.getElementById('host-message');
+      const gamePhase = document.getElementById('game-phase');
+      const gameHeading = document.getElementById('game-heading');
+      const gameDescription = document.getElementById('game-description');
+      const roundProgress = document.getElementById('round-progress');
+      const hostChoices = document.getElementById('host-choices');
+      const resultsPanel = document.getElementById('results-panel');
+      const selectionMessage = document.getElementById('selection-message');
+      let selectedGame = 'bluff';
+      let connectedPlayerCount = 0;
+
+      function updateStartButton() {
+        startRoundButton.disabled = connectedPlayerCount < 2 || selectedGame !== 'bluff';
+        startRoundButton.textContent = selectedGame === 'bluff' ? 'Start The Bluff Game' : 'Coming soon';
+      }
+
+      document.querySelectorAll('.game-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          selectedGame = card.dataset.game;
+          document.querySelectorAll('.game-card').forEach((gameCard) => {
+            gameCard.setAttribute('aria-pressed', String(gameCard === card));
+          });
+          const gameName = card.querySelector('.game-name').textContent.replace(/\s+/g, ' ');
+          selectionMessage.textContent = selectedGame === 'bluff'
+            ? `${gameName} is selected.`
+            : `${gameName} is coming soon. The Bluff Game is ready to play.`;
+          updateStartButton();
+        });
+      });
+
+      function showGamePanel() {
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.remove('hidden');
+      }
+
+      function startRound() {
+        hostMessage.textContent = '';
+        startRoundButton.disabled = true;
+        socket.emit('start-round', (result) => {
+          if (!result?.ok) {
+            hostMessage.textContent = result?.error || 'Could not start the round.';
+            startRoundButton.disabled = false;
+          }
+        });
+      }
+
+      startRoundButton.addEventListener('click', startRound);
+      document.getElementById('next-round-button').addEventListener('click', startRound);
+
+      socket.on('connect', () => {
+        connectionLabel.textContent = 'Connected';
+        connectionDot.className = 'h-2 w-2 rounded-full bg-[#c4f06a]';
+      });
+
+      socket.on('disconnect', () => {
+        connectionLabel.textContent = 'Reconnecting';
+        connectionDot.className = 'h-2 w-2 rounded-full bg-[#ff765e]';
+      });
+
+      socket.on('room-created', ({ roomCode, localIp, mobileUrl, requiresPublicPort }) => {
+        roomCodeElement.textContent = roomCode;
+        const joinUrl = new URL(mobileUrl);
+        document.getElementById('local-ip').textContent = joinUrl.host || localIp;
+        document.getElementById('join-address').textContent = mobileUrl.replace(/^https?:\/\//, '');
+        document.getElementById('network-help').classList.toggle('hidden', !requiresPublicPort);
+        qrFallback.classList.add('hidden');
+        qrCodeImage.classList.remove('hidden');
+        qrCodeImage.src = `/room/${roomCode}/qr.png?refresh=${Date.now()}`;
+      });
+
+      qrCodeImage.addEventListener('error', () => {
+        qrCodeImage.classList.add('hidden');
+        qrFallback.classList.remove('hidden');
+      });
+
+      socket.on('players-updated', (players) => {
+        playerList.replaceChildren();
+        connectedPlayerCount = players.length;
+        playerCount.textContent = `${players.length} player${players.length === 1 ? '' : 's'}`;
+        updateStartButton();
+        if (players.length < 2) hostMessage.textContent = 'At least two players are needed to start.';
+        else if (hostMessage.textContent === 'At least two players are needed to start.') hostMessage.textContent = '';
+
+        if (players.length === 0) {
+          const emptyState = document.createElement('li');
+          emptyState.className = 'col-span-2 rounded-lg border-2 border-dashed border-white/30 p-4 text-center text-sm text-white/55';
+          emptyState.textContent = 'Waiting for the first player...';
+          playerList.append(emptyState);
+          return;
+        }
+
+        players.forEach((name, index) => {
+          const item = document.createElement('li');
+          const noteColors = ['bg-[#ff4fc8]', 'bg-[#4ff7ff]', 'bg-[#fff35b]', 'bg-[#b9ff6b]'];
+          item.className = `player-note pop-note flex min-w-0 items-center gap-2 rounded-lg ${noteColors[index % noteColors.length]} px-2 py-2`;
+          const avatar = document.createElement('span');
+          avatar.className = 'grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-sm font-bold';
+          avatar.textContent = name.charAt(0).toUpperCase();
+          const label = document.createElement('span');
+          label.className = 'min-w-0 truncate text-sm font-bold';
+          label.textContent = name;
+          const number = document.createElement('span');
+          number.className = 'mono ml-auto text-[9px] font-bold opacity-60';
+          number.textContent = String(index + 1).padStart(2, '0');
+          item.append(avatar, label, number);
+          playerList.append(item);
+        });
+      });
+
+      socket.on('round-started', ({ prompt, roundNumber }) => {
+        showGamePanel();
+        resultsPanel.classList.add('hidden');
+        hostChoices.replaceChildren();
+        gamePhase.textContent = `Round ${roundNumber} · Write your bluff`;
+        gameHeading.textContent = prompt;
+        gameDescription.textContent = 'Players are writing believable answers on their phones.';
+        roundProgress.textContent = '';
+      });
+
+      socket.on('submission-progress', ({ submitted, total }) => {
+        roundProgress.textContent = `${submitted} / ${total} answers submitted`;
+      });
+
+      socket.on('voting-started', ({ choices, total }) => {
+        gamePhase.textContent = 'Choose the truth';
+        gameDescription.textContent = 'All answers are in. Players are voting on their phones.';
+        roundProgress.textContent = `0 / ${total} votes cast`;
+        hostChoices.replaceChildren();
+        choices.forEach(({ text }, index) => {
+          const item = document.createElement('li');
+          item.className = 'flex min-h-20 items-center gap-4 rounded-xl border-4 border-black bg-[#4ff7ff] p-5 text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]';
+          const number = document.createElement('span');
+          number.className = 'mono grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-black bg-[#fff35b] text-sm font-bold';
+          number.textContent = String(index + 1).padStart(2, '0');
+          const answer = document.createElement('span');
+          answer.className = 'text-lg font-medium';
+          answer.textContent = text;
+          item.append(number, answer);
+          hostChoices.append(item);
+        });
+      });
+
+      socket.on('vote-progress', ({ voted, total }) => {
+        roundProgress.textContent = `${voted} / ${total} votes cast`;
+      });
+
+      socket.on('round-results', ({ choices, scores, roundNumber }) => {
+        gamePhase.textContent = `Round ${roundNumber} · Results`;
+        gameHeading.textContent = 'The truth comes out.';
+        gameDescription.textContent = 'Correct guesses earn 1,000 points. Each vote for a bluff earns its author 500.';
+        roundProgress.textContent = '';
+        hostChoices.replaceChildren();
+        resultsPanel.classList.remove('hidden');
+
+        const revealedChoices = document.getElementById('revealed-choices');
+        revealedChoices.replaceChildren();
+        choices.forEach((choice) => {
+          const item = document.createElement('li');
+          item.className = `rounded-xl border-4 border-black p-4 text-black shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] ${choice.isCorrect ? 'bg-[#fff35b]' : 'bg-[#4ff7ff]'}`;
+          const answer = document.createElement('p');
+          answer.className = 'font-semibold';
+          answer.textContent = choice.text;
+          const details = document.createElement('p');
+          details.className = 'mt-1 text-sm text-white/55';
+          details.textContent = choice.isCorrect ? `Correct answer · ${choice.votes} vote${choice.votes === 1 ? '' : 's'}` : `Bluff by ${choice.author} · ${choice.votes} vote${choice.votes === 1 ? '' : 's'}`;
+          item.append(answer, details);
+          revealedChoices.append(item);
+        });
+
+        const scoreboard = document.getElementById('scoreboard');
+        scoreboard.replaceChildren();
+        scores.forEach((player, index) => {
+          const item = document.createElement('li');
+          item.className = 'flex items-center gap-3 py-4';
+          const rank = document.createElement('span');
+          rank.className = 'mono grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-black bg-[#ff4fc8] text-sm font-bold text-black';
+          rank.textContent = String(index + 1).padStart(2, '0');
+          const name = document.createElement('span');
+          name.className = 'min-w-0 flex-1 truncate font-bold';
+          name.textContent = player.name;
+          const earned = document.createElement('span');
+          earned.className = 'mono text-xs font-bold text-[#4ff7ff]';
+          earned.textContent = `+${player.roundPoints}`;
+          const total = document.createElement('span');
+          total.className = 'mono w-20 text-right text-sm';
+          total.textContent = `${player.score} pts`;
+          item.append(rank, name, earned, total);
+          scoreboard.append(item);
+        });
+      });
+
+      socket.on('round-cancelled', ({ message }) => {
+        gamePanel.classList.add('hidden');
+        lobbyPanel.classList.remove('hidden');
+        hostMessage.textContent = message;
+        startRoundButton.disabled = playerList.children.length < 2;
+      });
+    </script>
+  </body>
+</html>
