@@ -11,18 +11,21 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
       :root { color-scheme: dark; font-family: 'Fredoka', sans-serif; }
-      body { background-color: #171032; background-image: radial-gradient(circle at 12% 15%, rgba(255, 70, 205, .2), transparent 28%), radial-gradient(circle at 88% 30%, rgba(62, 241, 255, .16), transparent 28%), radial-gradient(#ffffff24 1px, transparent 1px); background-size: auto, auto, 28px 28px; animation: backdrop-drift 24s ease-in-out infinite alternate; }
+      body { background-color: #171032; background-image: radial-gradient(circle at 12% 15%, rgba(255, 70, 205, .2), transparent 28%), radial-gradient(circle at 88% 30%, rgba(62, 241, 255, .16), transparent 28%), radial-gradient(#ffffff18 1px, transparent 1px), linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px); background-size: auto, auto, 28px 28px, 56px 56px; animation: backdrop-drift 42s ease-in-out infinite alternate; }
       .mono { font-family: 'Space Mono', monospace; }
       .display { font-family: 'Fredoka', sans-serif; font-weight: 700; letter-spacing: .02em; }
       .party-mark { box-shadow: 4px 4px 0 #000, 0 0 24px rgba(255, 70, 205, .6); }
-      .game-card { min-height: 220px; border-width: 4px; border-color: #090812; box-shadow: 8px 8px 0 #090812; transition: transform 180ms ease, box-shadow 180ms ease; }
+      .game-card { min-height: 220px; border-width: 4px; border-color: #090812; box-shadow: 8px 8px 0 #090812; transition: transform 220ms ease, box-shadow 220ms ease; }
+      .game-card:hover { box-shadow: 14px 14px 0 #090812; }
+      .game-card-watermark { pointer-events: none; }
       .game-card[aria-pressed="true"] { outline: 3px solid #fff35b; outline-offset: 3px; }
       .game-card:focus-visible { outline: 4px solid #fff35b; outline-offset: 4px; }
-      .room-sticker { transform: rotate(-3deg); box-shadow: 8px 8px 0 #090812; }
+      .room-sticker { transform: rotate(-3deg); box-shadow: 8px 8px 0 #090812; animation: room-pulse 2.8s ease-in-out infinite; }
       .room-glow { text-shadow: 0 3px 0 rgba(0,0,0,.18), 0 0 18px rgba(255,255,255,.9); }
       .player-note { border: 3px solid #090812; color: #171032; box-shadow: 4px 5px 0 #090812; transform: rotate(-2deg); }
       .player-note:nth-child(even) { transform: rotate(2deg); }
-      @keyframes backdrop-drift { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 24px 18px, -20px 24px, 28px 28px; } }
+      @keyframes backdrop-drift { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 24px 18px, -20px 24px, 28px 28px, -28px 28px; } }
+      @keyframes room-pulse { 0%, 100% { box-shadow: 8px 8px 0 #090812, 0 0 0 rgba(255,243,91,0); } 50% { box-shadow: 8px 8px 0 #090812, 0 0 18px rgba(255,243,91,.38); } }
       @keyframes pop-note { 0% { opacity: 0; transform: scale(.65) rotate(-8deg); } 75% { opacity: 1; transform: scale(1.08) rotate(2deg); } 100% { opacity: 1; transform: scale(1) rotate(-2deg); } }
       .pop-note { animation: pop-note 420ms cubic-bezier(.2, 1.4, .45, 1) both; }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
@@ -53,22 +56,47 @@
             <h2 class="display text-3xl text-white">Choose a game</h2>
             <span class="mono text-[10px] uppercase tracking-[.16em] text-[#4ff7ff]">3 games · 1 screen</span>
           </div>
-          <div class="grid gap-3 sm:grid-cols-3">
-            <button type="button" class="game-card rounded-2xl bg-[#ff4fc8] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="bluff" aria-pressed="true">
-              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">01 · Ready to play</span>
-              <span class="game-name display mt-7 block text-4xl leading-[.9]">The Bluff<br />Game</span>
-              <span class="mt-4 block text-sm font-semibold">Make it up. Sell the truth.</span>
-            </button>
-            <button type="button" class="game-card rounded-2xl bg-[#4ff7ff] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="pitch" aria-pressed="false">
-              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">02 · Coming soon</span>
-              <span class="game-name display mt-7 block text-4xl leading-[.9]">Marketing<br />Pitch</span>
-              <span class="mt-4 block text-sm font-semibold">Sell the world's weirdest idea.</span>
-            </button>
-            <button type="button" class="game-card rounded-2xl bg-[#fff35b] p-4 text-left text-black hover:-translate-y-2 hover:rotate-3 transition-transform" data-game="defuse" aria-pressed="false">
-              <span class="mono text-[10px] font-bold uppercase tracking-[.12em]">03 · Coming soon</span>
-              <span class="game-name display mt-7 block text-4xl leading-[.9]">Co-op<br />Defuse</span>
-              <span class="mt-4 block text-sm font-semibold">Talk fast. Cut the right wire.</span>
-            </button>
+          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="flex flex-col gap-2">
+              <button type="button" class="game-card relative isolate w-full overflow-hidden rounded-2xl bg-[#ff4fc8] p-4 text-left text-black hover:-translate-y-2 hover:rotate-2 hover:shadow-[14px_14px_0px_0px_rgba(9,8,18,1)] transition-[transform,box-shadow] duration-200" data-game="bluff" aria-pressed="true">
+                <svg class="game-card-watermark absolute -bottom-5 right-0 z-0 h-48 w-48 opacity-[.13]" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M28 34h94a16 16 0 0 1 16 16v54a16 16 0 0 1-16 16H76l-32 21 7-21H28a16 16 0 0 1-16-16V50a16 16 0 0 1 16-16Z" />
+                  <path d="M54 72h.1M106 72h.1M55 92c12 13 38 13 50 0" />
+                </svg>
+                <span class="relative z-10 mono text-[10px] font-bold uppercase tracking-[.12em]">01 · Ready to play</span>
+                <span class="game-name display relative z-10 mt-7 block text-4xl leading-[.9]">The Bluff<br />Game</span>
+                <span class="relative z-10 mt-4 block text-sm font-semibold">Make it up. Sell the truth.</span>
+              </button>
+              <button type="button" data-instructions-game="bluff" class="mono min-h-10 rounded-lg border-2 border-black bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:bg-[#fff35b]">How to play</button>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button type="button" class="game-card relative isolate w-full overflow-hidden rounded-2xl bg-[#fff35b] p-4 text-left text-black hover:-translate-y-2 hover:-rotate-2 hover:shadow-[14px_14px_0px_0px_rgba(9,8,18,1)] transition-[transform,box-shadow] duration-200" data-game="defuse" aria-pressed="false">
+                <svg class="game-card-watermark absolute -bottom-6 right-0 z-0 h-48 w-48 opacity-[.12]" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M70 35c-5-13 9-21 22-18-8 9-8 17-2 23" />
+                  <path d="M64 44h36l9 15v55a16 16 0 0 1-16 16H71a16 16 0 0 1-16-16V59l9-15Z" />
+                  <path d="M64 66h36M72 82v20M92 82v20M80 44l-8-10M92 44l8-10" />
+                  <circle cx="80" cy="99" r="3" fill="currentColor" />
+                </svg>
+                <span class="relative z-10 mono text-[10px] font-bold uppercase tracking-[.12em]">02 · Ready to play</span>
+                <span class="game-name display relative z-10 mt-7 block text-4xl leading-[.9]">Co-op<br />Defuse</span>
+                <span class="relative z-10 mt-4 block text-sm font-semibold">Talk fast. Save the crew.</span>
+              </button>
+              <button type="button" data-instructions-game="defuse" class="mono min-h-10 rounded-lg border-2 border-black bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:bg-[#4ff7ff]">How to play</button>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button type="button" class="game-card relative isolate w-full overflow-hidden rounded-2xl bg-[#b9ff6b] p-4 text-left text-black hover:-translate-y-2 hover:rotate-2 hover:shadow-[14px_14px_0px_0px_rgba(9,8,18,1)] transition-[transform,box-shadow] duration-200" data-game="spy" aria-pressed="false">
+                <svg class="game-card-watermark absolute -bottom-5 right-0 z-0 h-48 w-48 opacity-[.12]" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M28 59c13-23 41-34 70-26l22 10c-14 3-20 10-25 20H28Z" />
+                  <path d="M22 66h78M61 65v17" />
+                  <circle cx="87" cy="101" r="29" />
+                  <path d="m108 122 24 24M72 102h.1M101 101c-4 9-13 14-23 13" />
+                </svg>
+                <span class="relative z-10 mono text-[10px] font-bold uppercase tracking-[.12em]">03 · Ready to play</span>
+                <span class="game-name display relative z-10 mt-7 block text-4xl leading-[.9]">Find<br />The Spy</span>
+                <span class="relative z-10 mt-4 block text-sm font-semibold">Spot the spy. Protect the secret.</span>
+              </button>
+              <button type="button" data-instructions-game="spy" class="mono min-h-10 rounded-lg border-2 border-black bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:bg-[#b9ff6b]">How to play</button>
+            </div>
           </div>
           <p id="selection-message" class="mono mt-5 min-h-5 text-[10px] uppercase tracking-wide text-white/65" aria-live="polite">The Bluff Game is selected.</p>
         </div>
@@ -106,15 +134,37 @@
             </ul>
             <p id="host-message" class="mt-3 min-h-5 text-sm text-[#ffab94]" role="status"></p>
             <button id="start-round-button" type="button" disabled class="display mt-4 flex min-h-14 w-full items-center justify-center rounded-xl border-4 border-black bg-[#fff35b] px-5 py-3 text-2xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:cursor-not-allowed disabled:opacity-40">Start The Bluff Game</button>
+            <button id="preview-game-button" type="button" class="mono mt-3 min-h-11 w-full rounded-lg border-2 border-white/40 px-4 py-2 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">Preview The Bluff Game</button>
+            <button id="preview-puzzle-button" type="button" class="mono mt-3 hidden min-h-11 w-full rounded-lg border-2 border-white/40 px-4 py-2 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-white/10">Preview Co-op Defuse</button>
+            <button id="preview-spy-button" type="button" class="mono mt-3 hidden min-h-11 w-full rounded-lg border-2 border-white/40 px-4 py-2 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-white/10">Preview Find The Spy</button>
           </div>
         </aside>
+      </section>
+
+      <section id="instructions-panel" class="hidden flex-1 items-center justify-center py-8 sm:py-12" aria-live="polite">
+        <div class="w-full max-w-3xl rounded-2xl border-4 border-black bg-[#fff35b] p-6 text-black shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] sm:p-10">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="mono text-[10px] font-bold uppercase tracking-[.2em]">How to play</p>
+            <span class="mono rounded-full border-2 border-black bg-[#4ff7ff] px-3 py-1 text-[9px] font-bold uppercase">Read together</span>
+          </div>
+          <h1 id="instructions-title" class="display mt-5 text-5xl leading-[.95] sm:text-7xl"></h1>
+          <ol id="instructions-list" class="mt-8 space-y-4"></ol>
+          <p id="instructions-status" class="mono mt-5 min-h-5 text-xs font-bold uppercase text-[#c64131]" role="status"></p>
+          <div class="mt-6 flex flex-col-reverse items-center justify-between gap-5 border-t-2 border-dashed border-black/30 pt-6 sm:flex-row">
+            <button id="instructions-back-button" type="button" class="mono min-h-11 rounded-lg border-2 border-black px-4 py-2 text-xs font-bold uppercase hover:bg-black/5">Back to lobby</button>
+            <button id="instructions-start-button" type="button" class="display min-h-20 w-full animate-bounce rounded-xl border-4 border-black bg-[#ff4fc8] px-8 py-5 text-4xl text-black shadow-[7px_7px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:text-5xl">START GAME</button>
+          </div>
+        </div>
       </section>
 
       <section id="game-panel" class="hidden flex-1 py-10 sm:py-14" aria-live="polite">
         <div class="mx-auto w-full max-w-4xl">
           <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
             <p id="game-phase" class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">Round</p>
-            <p class="mono rounded-full border-2 border-black bg-[#ff4fc8] px-3 py-1 text-[10px] uppercase text-black">Room <span id="game-room-code"></span></p>
+            <div class="flex items-center gap-3">
+              <p class="mono rounded-full border-2 border-black bg-[#ff4fc8] px-3 py-1 text-[10px] uppercase text-black">Room <span id="game-room-code"></span></p>
+              <button id="exit-preview-button" type="button" class="mono hidden rounded-lg border border-white/40 px-3 py-2 text-[10px] uppercase text-white hover:bg-white/10">Exit preview</button>
+            </div>
           </div>
           <h1 id="game-heading" class="display mt-8 max-w-3xl text-5xl leading-[.98] text-[#fff35b] sm:text-7xl"></h1>
           <p id="game-description" class="mt-4 text-lg text-white/75"></p>
@@ -136,6 +186,116 @@
         </div>
       </section>
 
+      <section id="puzzle-panel" class="hidden flex-1 py-8 sm:py-12" aria-live="polite">
+        <div class="mx-auto w-full max-w-5xl">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+            <p class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">Co-op Defuse · Communicate!</p>
+            <div class="flex items-center gap-3">
+              <p class="mono rounded-full border-2 border-black bg-[#ff4fc8] px-3 py-1 text-[10px] uppercase text-black">Captain: <span id="puzzle-captain-name"></span></p>
+              <button id="exit-puzzle-preview-button" type="button" class="mono hidden rounded-lg border border-white/40 px-3 py-2 text-[10px] uppercase text-white hover:bg-white/10">Exit preview</button>
+            </div>
+          </div>
+          <div class="grid items-center gap-8 py-8 md:grid-cols-[1fr_.85fr] md:gap-12 md:py-12">
+            <div class="text-center">
+              <div class="mx-auto grid aspect-square w-full max-w-sm place-items-center rounded-[2rem] border-[8px] border-black bg-[#ff4fc8] shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]">
+                <span class="text-[10rem] leading-none sm:text-[12rem]" aria-hidden="true">💣</span>
+              </div>
+              <p class="mono mt-6 text-xs uppercase tracking-[.2em] text-white/65">Target symbol</p>
+              <div class="mt-3 inline-flex items-center gap-3 rounded-xl border-4 border-black bg-[#fff35b] px-5 py-3 text-black shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]">
+                <span id="puzzle-symbol-icon" class="text-4xl" aria-hidden="true"></span>
+                <span id="puzzle-symbol-name" class="display text-3xl"></span>
+              </div>
+            </div>
+            <div class="text-center md:text-left">
+              <p class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">Time to defuse</p>
+              <p id="puzzle-timer" class="display mt-2 text-8xl leading-none text-[#fff35b] sm:text-9xl" aria-live="assertive">60</p>
+              <p id="puzzle-host-status" class="mt-6 max-w-lg text-xl leading-8 text-white/80">The Captain has the wires. Manual Readers, get your clues across!</p>
+              <div class="mt-8 flex flex-wrap justify-center gap-3 md:justify-start" aria-label="Available wires">
+                <span class="mono rounded-lg border-4 border-black bg-[#ff4f5d] px-5 py-3 text-sm font-bold uppercase text-black">Red</span>
+                <span class="mono rounded-lg border-4 border-black bg-[#8be05b] px-5 py-3 text-sm font-bold uppercase text-black">Green</span>
+                <span class="mono rounded-lg border-4 border-black bg-[#4ff7ff] px-5 py-3 text-sm font-bold uppercase text-black">Blue</span>
+              </div>
+              <div id="puzzle-preview-controls" class="mt-8 hidden rounded-xl border-4 border-black bg-[#fff35b] p-5 text-left text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
+                <p class="mono text-[10px] font-bold uppercase tracking-[.16em]">Demo phone · Manual Reader</p>
+                <p class="mt-2 text-lg font-semibold leading-6">For Radioactive, do NOT cut Red or Green. Blue is safe.</p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                  <button type="button" data-preview-outcome="win" class="display min-h-12 rounded-lg border-4 border-black bg-[#8be05b] px-4 py-2 text-lg text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">Simulate defuse</button>
+                  <button type="button" data-preview-outcome="loss" class="display min-h-12 rounded-lg border-4 border-black bg-[#ff4f5d] px-4 py-2 text-lg text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">Simulate explosion</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="puzzle-result-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-[#171032] px-6 text-center">
+          <p id="puzzle-result-symbol" class="text-7xl" aria-hidden="true"></p>
+          <h1 id="puzzle-result-heading" class="display mt-5 text-7xl leading-none sm:text-9xl"></h1>
+          <p id="puzzle-result-message" class="mono mt-6 text-sm uppercase tracking-[.18em] text-white/70"></p>
+        </div>
+      </section>
+
+      <section id="spy-panel" class="hidden flex-1 py-8 sm:py-12" aria-live="polite">
+        <div class="mx-auto w-full max-w-6xl">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+            <p class="mono text-xs uppercase tracking-[.2em] text-[#b9ff6b]">Find The Spy · Discussion</p>
+            <div class="flex items-center gap-3">
+              <p id="spy-player-count" class="mono rounded-full border-2 border-black bg-[#b9ff6b] px-3 py-1 text-[10px] uppercase text-black"></p>
+              <button id="exit-spy-preview-button" type="button" class="mono hidden rounded-lg border border-white/40 px-3 py-2 text-[10px] uppercase text-white hover:bg-white/10">Exit preview</button>
+            </div>
+          </div>
+          <div class="grid items-center gap-8 py-8 md:grid-cols-[.8fr_1.2fr] md:gap-12 md:py-12">
+            <div class="text-center">
+              <p class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">Time to find the spy</p>
+              <p id="spy-timer" class="display mt-2 text-8xl leading-none text-[#fff35b] sm:text-9xl" aria-live="assertive">03:00</p>
+              <p id="spy-host-status" class="mt-5 text-lg leading-7 text-white/75">Ask questions. Watch for suspicious answers.</p>
+              <p id="spy-progress" class="mono mt-4 text-xs uppercase tracking-wide text-white/55"></p>
+              <button id="spy-time-up-button" type="button" class="display mt-7 min-h-14 rounded-xl border-4 border-black bg-[#ff4fc8] px-6 py-3 text-xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">Time's up!</button>
+              <div id="spy-preview-controls" class="mt-6 hidden rounded-xl border-4 border-black bg-[#fff35b] p-4 text-left text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
+                <p class="mono text-[10px] font-bold uppercase tracking-[.16em]">Demo phones</p>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                  <div class="rounded-lg border-2 border-black bg-white p-3">
+                    <p class="mono text-[9px] font-bold uppercase">Local</p>
+                    <p class="mt-1 font-bold">Secret location: Cinema</p>
+                  </div>
+                  <div class="rounded-lg border-2 border-black bg-[#4ff7ff] p-3">
+                    <p class="mono text-[9px] font-bold uppercase">Spy</p>
+                    <p class="mt-1 font-bold">No location. Blend in!</p>
+                  </div>
+                </div>
+                <div id="spy-preview-vote-controls" class="mt-4 hidden">
+                  <p class="mono text-[10px] font-bold uppercase tracking-[.12em]">Simulate the phone votes</p>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    <button type="button" data-spy-preview-result="caught" class="display min-h-11 rounded-lg border-2 border-black bg-[#b9ff6b] px-3 py-2 text-sm text-black">Locals catch the Spy</button>
+                    <button type="button" data-spy-preview-result="escape" class="display min-h-11 rounded-lg border-2 border-black bg-[#ff4f5d] px-3 py-2 text-sm text-black">Spy escapes</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="mono mb-4 text-xs uppercase tracking-[.18em] text-[#4ff7ff]">Possible locations</p>
+              <ol id="spy-location-list" class="grid grid-cols-2 gap-3"></ol>
+            </div>
+          </div>
+        </div>
+        <div id="spy-result-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center overflow-y-auto bg-[#171032] px-6 py-10 text-center">
+          <p class="mono text-xs uppercase tracking-[.2em] text-[#4ff7ff]">The reveal</p>
+          <h1 id="spy-result-headline" class="display mt-4 text-6xl leading-none text-[#fff35b] sm:text-8xl"></h1>
+          <p id="spy-result-name" class="display mt-6 text-4xl text-white"></p>
+          <p id="spy-result-location" class="mono mt-4 text-sm uppercase tracking-[.16em] text-[#b9ff6b]"></p>
+          <p id="spy-result-guess" class="mt-4 text-lg text-white/75"></p>
+          <ol id="spy-result-votes" class="mt-6 grid w-full max-w-lg grid-cols-2 gap-2 text-left"></ol>
+          <button id="spy-return-button" type="button" class="display mt-8 min-h-14 rounded-xl border-4 border-black bg-[#fff35b] px-7 py-3 text-2xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">Back to lobby</button>
+        </div>
+      </section>
+
+      <div id="rules-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/75 p-4 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+        <div class="w-full max-w-3xl rounded-2xl border-[8px] border-black bg-[#ff4fc8] p-6 text-black shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] sm:p-10">
+          <p class="mono text-[10px] font-bold uppercase tracking-[.2em]">Game rules</p>
+          <h2 id="rules-modal-title" class="display mt-4 text-4xl leading-[.95] sm:text-6xl"></h2>
+          <p id="rules-modal-copy" class="mt-6 rounded-xl border-4 border-black bg-white p-5 text-lg font-semibold leading-7 sm:p-7 sm:text-2xl sm:leading-9"></p>
+          <button id="rules-modal-close" type="button" class="display mt-7 min-h-16 w-full rounded-xl border-4 border-black bg-[#fff35b] px-7 py-3 text-3xl text-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition active:translate-y-1 active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">CLOSE</button>
+        </div>
+      </div>
+
       <footer class="mono flex justify-between border-t-2 border-white/20 pt-4 text-[9px] uppercase tracking-[.12em] text-white/45">
         <span>PartyBox · Local game night</span>
         <span>Host display</span>
@@ -153,8 +313,21 @@
       const connectionLabel = document.getElementById('connection-label');
       const connectionDot = document.getElementById('connection-dot');
       const lobbyPanel = document.getElementById('lobby-panel');
+      const instructionsPanel = document.getElementById('instructions-panel');
+      const instructionsTitle = document.getElementById('instructions-title');
+      const instructionsList = document.getElementById('instructions-list');
+      const instructionsStartButton = document.getElementById('instructions-start-button');
+      const instructionsStatus = document.getElementById('instructions-status');
       const gamePanel = document.getElementById('game-panel');
+      const puzzlePanel = document.getElementById('puzzle-panel');
+      const spyPanel = document.getElementById('spy-panel');
       const startRoundButton = document.getElementById('start-round-button');
+      const previewGameButton = document.getElementById('preview-game-button');
+      const previewPuzzleButton = document.getElementById('preview-puzzle-button');
+      const previewSpyButton = document.getElementById('preview-spy-button');
+      const exitPreviewButton = document.getElementById('exit-preview-button');
+      const exitPuzzlePreviewButton = document.getElementById('exit-puzzle-preview-button');
+      const exitSpyPreviewButton = document.getElementById('exit-spy-preview-button');
       const hostMessage = document.getElementById('host-message');
       const gamePhase = document.getElementById('game-phase');
       const gameHeading = document.getElementById('game-heading');
@@ -163,12 +336,62 @@
       const hostChoices = document.getElementById('host-choices');
       const resultsPanel = document.getElementById('results-panel');
       const selectionMessage = document.getElementById('selection-message');
+      const rulesModal = document.getElementById('rules-modal');
+      const rulesModalTitle = document.getElementById('rules-modal-title');
+      const rulesModalCopy = document.getElementById('rules-modal-copy');
+      const rulesModalClose = document.getElementById('rules-modal-close');
+      const gameRules = {
+        bluff: {
+          title: 'How to Play: The Bluff Game',
+          text: 'A bizarre but true fact will appear with a blank. Type a convincing lie on your phone to fool your friends. Then, vote for the real truth on your phone! Points for guessing the truth, and points if someone votes for your lie!'
+        },
+        spy: {
+          title: 'How to Play: Find The Spy',
+          text: 'Everyone gets the same secret location on their phone... except for ONE player who is The Spy! Ask each other questions and try to figure out who the spy is. The spy must try to blend in and guess the location!'
+        },
+        defuse: {
+          title: 'How to Play: Co-op Defuse',
+          text: 'A ticking bomb appears on screen! One player is the Captain and has the buttons to defuse it, but no instructions. The others have the instructions on their phones but no buttons. TALK FAST and figure it out before it explodes!'
+        }
+      };
+      let rulesModalReturnFocus = null;
       let selectedGame = 'bluff';
+      let instructionsGameId = null;
       let connectedPlayerCount = 0;
+      let isPreviewMode = false;
+      let previewRoundNumber = 0;
+      let previewTimers = [];
+      let puzzleCountdownInterval = null;
+      let isPuzzlePreview = false;
+      let puzzlePreviewReturnTimer = null;
+      let puzzlePreviewDeadlineTimer = null;
+      let spyCountdownInterval = null;
+      let spyVotesReceived = 0;
+      let spyVotesTotal = 0;
+      let spyGuessReceived = false;
+      let isSpyPreview = false;
+
+      function updateSpyProgress() {
+        const progress = document.getElementById('spy-progress');
+        if (spyVotesReceived === spyVotesTotal) {
+          progress.textContent = spyGuessReceived
+            ? 'All votes and the Spy guess received.'
+            : 'All local votes in · waiting for the Spy’s guess.';
+          return;
+        }
+        progress.textContent = `${spyVotesReceived} / ${spyVotesTotal} local votes · ${spyGuessReceived ? 'Spy guess received' : 'waiting for the Spy to guess'}`;
+      }
 
       function updateStartButton() {
-        startRoundButton.disabled = connectedPlayerCount < 2 || selectedGame !== 'bluff';
-        startRoundButton.textContent = selectedGame === 'bluff' ? 'Start The Bluff Game' : 'Coming soon';
+        const supportedGame = selectedGame === 'bluff' || selectedGame === 'defuse' || selectedGame === 'spy';
+        const requiredPlayers = selectedGame === 'spy' ? 3 : 2;
+        startRoundButton.disabled = connectedPlayerCount < requiredPlayers || !supportedGame;
+        startRoundButton.textContent = selectedGame === 'bluff'
+          ? 'How to Play Bluffing'
+          : selectedGame === 'defuse' ? 'How to Play Co-op' : selectedGame === 'spy' ? 'How to Play Spyfall' : 'Coming soon';
+        previewGameButton.classList.toggle('hidden', selectedGame !== 'bluff');
+        previewPuzzleButton.classList.toggle('hidden', selectedGame !== 'defuse');
+        previewSpyButton.classList.toggle('hidden', selectedGame !== 'spy');
       }
 
       document.querySelectorAll('.game-card').forEach((card) => {
@@ -180,29 +403,313 @@
           const gameName = card.querySelector('.game-name').textContent.replace(/\s+/g, ' ');
           selectionMessage.textContent = selectedGame === 'bluff'
             ? `${gameName} is selected.`
-            : `${gameName} is coming soon. The Bluff Game is ready to play.`;
+            : selectedGame === 'defuse'
+              ? `${gameName} is ready. At least two players are needed.`
+              : selectedGame === 'spy'
+                ? `${gameName} is ready. At least three players are needed.`
+              : `${gameName} is coming soon. Choose a ready game to play.`;
           updateStartButton();
+          openInstructions(selectedGame);
         });
+      });
+
+      function openRulesModal(gameId, trigger) {
+        const rules = gameRules[gameId];
+        if (!rules) return;
+        rulesModalReturnFocus = trigger;
+        rulesModalTitle.textContent = rules.title;
+        rulesModalCopy.textContent = rules.text;
+        rulesModal.classList.remove('hidden');
+        rulesModal.classList.add('flex');
+        rulesModalClose.focus();
+      }
+
+      function closeRulesModal() {
+        rulesModal.classList.add('hidden');
+        rulesModal.classList.remove('flex');
+        rulesModalReturnFocus?.focus();
+        rulesModalReturnFocus = null;
+      }
+
+      document.querySelectorAll('[data-instructions-game]').forEach((button) => {
+        button.addEventListener('click', () => openRulesModal(button.dataset.instructionsGame, button));
+      });
+      rulesModalClose.addEventListener('click', closeRulesModal);
+      rulesModal.addEventListener('click', (event) => {
+        if (event.target === rulesModal) closeRulesModal();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !rulesModal.classList.contains('hidden')) closeRulesModal();
       });
 
       function showGamePanel() {
         lobbyPanel.classList.add('hidden');
+        instructionsPanel.classList.add('hidden');
         gamePanel.classList.remove('hidden');
       }
 
-      function startRound() {
+      function openInstructions(gameId) {
         hostMessage.textContent = '';
-        startRoundButton.disabled = true;
+        socket.emit('showInstructions', { gameId }, (result) => {
+          if (!result?.ok) hostMessage.textContent = result?.error || 'Could not open the instructions.';
+        });
+      }
+
+      function showLobbyAfterInstructions() {
+        instructionsPanel.classList.add('hidden');
+        lobbyPanel.classList.remove('hidden');
+        instructionsGameId = null;
+        instructionsStatus.textContent = '';
+        updateStartButton();
+      }
+
+      function startRound() {
+        instructionsStatus.textContent = '';
+        instructionsStartButton.disabled = true;
         socket.emit('start-round', (result) => {
           if (!result?.ok) {
-            hostMessage.textContent = result?.error || 'Could not start the round.';
-            startRoundButton.disabled = false;
+            instructionsStatus.textContent = result?.error || 'Could not start the round.';
+            instructionsStartButton.disabled = false;
           }
         });
       }
 
-      startRoundButton.addEventListener('click', startRound);
-      document.getElementById('next-round-button').addEventListener('click', startRound);
+      function startPuzzleGame() {
+        instructionsStatus.textContent = '';
+        instructionsStartButton.disabled = true;
+        socket.emit('startPuzzleGame', (result) => {
+          if (!result?.ok) {
+            instructionsStatus.textContent = result?.error || 'Could not start the puzzle.';
+            instructionsStartButton.disabled = false;
+          }
+        });
+      }
+
+      function startSpyGame() {
+        instructionsStatus.textContent = '';
+        instructionsStartButton.disabled = true;
+        socket.emit('startSpyGame', (result) => {
+          if (!result?.ok) {
+            instructionsStatus.textContent = result?.error || 'Could not start Find The Spy.';
+            instructionsStartButton.disabled = false;
+          }
+        });
+      }
+
+      function startInstructionGame() {
+        if (instructionsGameId === 'bluff') startRound();
+        else if (instructionsGameId === 'defuse') startPuzzleGame();
+        else if (instructionsGameId === 'spy') startSpyGame();
+      }
+
+      function showLobbyAfterSpy() {
+        clearInterval(spyCountdownInterval);
+        spyCountdownInterval = null;
+        isSpyPreview = false;
+        spyPanel.classList.add('hidden');
+        instructionsPanel.classList.add('hidden');
+        document.getElementById('spy-preview-controls').classList.add('hidden');
+        document.getElementById('spy-preview-vote-controls').classList.add('hidden');
+        exitSpyPreviewButton.classList.add('hidden');
+        document.getElementById('spy-result-overlay').classList.add('hidden');
+        document.getElementById('spy-result-overlay').classList.remove('flex');
+        lobbyPanel.classList.remove('hidden');
+        updateStartButton();
+      }
+
+      function startSpyPreview() {
+        isSpyPreview = true;
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        puzzlePanel.classList.add('hidden');
+        document.getElementById('spy-preview-controls').classList.remove('hidden');
+        document.getElementById('spy-preview-vote-controls').classList.add('hidden');
+        exitSpyPreviewButton.classList.remove('hidden');
+        handleSpyStarted({
+          duration: 180,
+          playerCount: 4,
+          locations: ['Submarine', 'Casino', 'Space Station', 'Pirate Ship', 'Hospital', 'Bank', 'Cinema', 'Supermarket', 'Restaurant', 'School']
+        });
+      }
+
+      function finishSpyPreview(outcome) {
+        if (!isSpyPreview) return;
+        handleSpyResults(outcome === 'caught'
+          ? {
+              spyName: 'Jordan',
+              location: 'Cinema',
+              spyGuess: 'Cinema',
+              localsCaughtSpy: true,
+              spyGuessedLocation: true,
+              votesByPlayer: [{ name: 'Maya', votes: 2 }, { name: 'Jordan', votes: 0 }, { name: 'Riley', votes: 1 }]
+            }
+          : {
+              spyName: 'Jordan',
+              location: 'Cinema',
+              spyGuess: 'Casino',
+              localsCaughtSpy: false,
+              spyGuessedLocation: false,
+              votesByPlayer: [{ name: 'Maya', votes: 1 }, { name: 'Jordan', votes: 0 }, { name: 'Riley', votes: 1 }]
+            });
+      }
+
+      function showLobbyAfterPuzzle(message = '') {
+        clearInterval(puzzleCountdownInterval);
+        puzzleCountdownInterval = null;
+        clearTimeout(puzzlePreviewReturnTimer);
+        puzzlePreviewReturnTimer = null;
+        clearTimeout(puzzlePreviewDeadlineTimer);
+        puzzlePreviewDeadlineTimer = null;
+        isPuzzlePreview = false;
+        puzzlePanel.classList.add('hidden');
+        document.getElementById('puzzle-preview-controls').classList.add('hidden');
+        exitPuzzlePreviewButton.classList.add('hidden');
+        document.getElementById('puzzle-result-overlay').classList.add('hidden');
+        document.getElementById('puzzle-result-overlay').classList.remove('flex');
+        lobbyPanel.classList.remove('hidden');
+        hostMessage.textContent = message;
+        updateStartButton();
+      }
+
+      function startPuzzlePreview() {
+        clearInterval(puzzleCountdownInterval);
+        clearTimeout(puzzlePreviewReturnTimer);
+        clearTimeout(puzzlePreviewDeadlineTimer);
+        isPuzzlePreview = true;
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        puzzlePanel.classList.remove('hidden');
+        document.getElementById('puzzle-preview-controls').classList.remove('hidden');
+        exitPuzzlePreviewButton.classList.remove('hidden');
+        handlePuzzleStarted({
+          symbol: { name: 'Radioactive', icon: '☢' },
+          captainName: 'Alex (Demo)',
+          duration: 60
+        });
+        puzzlePreviewDeadlineTimer = setTimeout(() => handlePuzzleEnded({
+          defused: false,
+          selectedWire: null,
+          reason: 'timeout'
+        }), 60000);
+      }
+
+      function finishPuzzlePreview(outcome) {
+        if (!isPuzzlePreview) return;
+        clearTimeout(puzzlePreviewDeadlineTimer);
+        puzzlePreviewDeadlineTimer = null;
+        handlePuzzleEnded({
+          defused: outcome === 'win',
+          selectedWire: outcome === 'win' ? 'Blue' : 'Red',
+          reason: 'wire'
+        });
+        puzzlePreviewReturnTimer = setTimeout(() => showLobbyAfterPuzzle('Preview complete. Start a game when you are ready.'), 10000);
+      }
+
+      function startPreviewRound() {
+        previewTimers.forEach(clearTimeout);
+        previewTimers = [];
+        isPreviewMode = true;
+        previewRoundNumber += 1;
+        const prompt = 'What is the name for a group of flamingos? _____';
+        const roundNumber = previewRoundNumber;
+
+        showGamePanel();
+        document.getElementById('game-room-code').textContent = 'DEMO';
+        exitPreviewButton.classList.remove('hidden');
+        handleRoundStarted({ prompt, roundNumber });
+        previewTimers.push(setTimeout(() => {
+          handleVotingStarted({
+            total: 4,
+            choices: [
+              { text: 'A flamboyance' },
+              { text: 'A pink parade' },
+              { text: 'A flamboyance of flamingos' },
+              { text: 'A flock' },
+              { text: 'A shimmer' }
+            ]
+          });
+        }, 2400));
+        previewTimers.push(setTimeout(() => {
+          handleRoundResults({
+            roundNumber,
+            choices: [
+              { text: 'A flamboyance', isCorrect: true, votes: 2 },
+              { text: 'A pink parade', isCorrect: false, author: 'Maya', votes: 1 },
+              { text: 'A flamboyance of flamingos', isCorrect: false, author: 'Leo', votes: 1 },
+              { text: 'A flock', isCorrect: false, author: 'Sam', votes: 0 },
+              { text: 'A shimmer', isCorrect: false, author: 'Jules', votes: 0 }
+            ],
+            scores: [
+              { name: 'Maya', roundPoints: 500, score: 1500 },
+              { name: 'Leo', roundPoints: 500, score: 1000 },
+              { name: 'Sam', roundPoints: 0, score: 750 },
+              { name: 'Jules', roundPoints: 0, score: 500 }
+            ]
+          });
+        }, 5000));
+      }
+
+      function exitPreview() {
+        previewTimers.forEach(clearTimeout);
+        previewTimers = [];
+        isPreviewMode = false;
+        previewRoundNumber = 0;
+        gamePanel.classList.add('hidden');
+        lobbyPanel.classList.remove('hidden');
+        resultsPanel.classList.add('hidden');
+        exitPreviewButton.classList.add('hidden');
+        document.getElementById('game-room-code').textContent = '';
+        hostChoices.replaceChildren();
+        updateStartButton();
+      }
+
+      startRoundButton.addEventListener('click', () => {
+        openInstructions(selectedGame);
+      });
+      instructionsStartButton.addEventListener('click', startInstructionGame);
+      document.getElementById('instructions-back-button').addEventListener('click', () => {
+        socket.emit('cancelInstructions', (result) => {
+          if (!result?.ok) instructionsStatus.textContent = result?.error || 'Could not close the instructions.';
+        });
+      });
+      previewGameButton.addEventListener('click', startPreviewRound);
+      previewSpyButton.addEventListener('click', startSpyPreview);
+      previewPuzzleButton.addEventListener('click', startPuzzlePreview);
+      exitPreviewButton.addEventListener('click', exitPreview);
+      exitPuzzlePreviewButton.addEventListener('click', () => showLobbyAfterPuzzle());
+      document.getElementById('spy-time-up-button').addEventListener('click', () => {
+        if (isSpyPreview) {
+          handleSpyVotingPhase({ players: [{ name: 'Maya' }, { name: 'Jordan' }, { name: 'Riley' }, { name: 'Avery' }] });
+          return;
+        }
+        document.getElementById('spy-time-up-button').disabled = true;
+        socket.emit('endSpyDiscussion', (result) => {
+          if (!result?.ok) {
+            hostMessage.textContent = result?.error || 'Could not start voting.';
+            document.getElementById('spy-time-up-button').disabled = false;
+          }
+        });
+      });
+      document.getElementById('spy-return-button').addEventListener('click', () => {
+        if (isSpyPreview) {
+          showLobbyAfterSpy();
+          return;
+        }
+        socket.emit('returnSpyToLobby', (result) => {
+          if (!result?.ok) hostMessage.textContent = result?.error || 'Could not return to the lobby.';
+        });
+      });
+      exitSpyPreviewButton.addEventListener('click', showLobbyAfterSpy);
+      document.querySelectorAll('[data-spy-preview-result]').forEach((button) => {
+        button.addEventListener('click', () => finishSpyPreview(button.dataset.spyPreviewResult));
+      });
+      document.querySelectorAll('[data-preview-outcome]').forEach((button) => {
+        button.addEventListener('click', () => finishPuzzlePreview(button.dataset.previewOutcome));
+      });
+      document.getElementById('next-round-button').addEventListener('click', () => {
+        if (isPreviewMode) startPreviewRound();
+        else openInstructions('bluff');
+      });
 
       socket.on('connect', () => {
         connectionLabel.textContent = 'Connected';
@@ -229,6 +736,34 @@
         qrCodeImage.classList.add('hidden');
         qrFallback.classList.remove('hidden');
       });
+
+      socket.on('displayInstructions', ({ gameId, title, bullets }) => {
+        selectedGame = gameId;
+        instructionsGameId = gameId;
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        puzzlePanel.classList.add('hidden');
+        spyPanel.classList.add('hidden');
+        instructionsPanel.classList.remove('hidden');
+        instructionsTitle.textContent = title;
+        instructionsList.replaceChildren();
+        bullets.forEach((text) => {
+          const item = document.createElement('li');
+          item.className = 'flex items-start gap-4 rounded-lg border-2 border-black bg-white/70 p-4 text-lg font-semibold leading-7 sm:text-xl';
+          const marker = document.createElement('span');
+          marker.className = 'mono grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-black bg-[#4ff7ff] text-sm font-bold';
+          marker.textContent = String(instructionsList.children.length + 1);
+          const copy = document.createElement('span');
+          copy.textContent = text;
+          item.append(marker, copy);
+          instructionsList.append(item);
+        });
+        instructionsStatus.textContent = '';
+        instructionsStartButton.disabled = false;
+        updateStartButton();
+      });
+
+      socket.on('instructionsCancelled', showLobbyAfterInstructions);
 
       socket.on('players-updated', (players) => {
         playerList.replaceChildren();
@@ -264,23 +799,28 @@
         });
       });
 
-      socket.on('round-started', ({ prompt, roundNumber }) => {
+      function handleRoundStarted({ prompt, roundNumber }) {
         showGamePanel();
         resultsPanel.classList.add('hidden');
         hostChoices.replaceChildren();
         gamePhase.textContent = `Round ${roundNumber} · Write your bluff`;
         gameHeading.textContent = prompt;
-        gameDescription.textContent = 'Players are writing believable answers on their phones.';
+        gameDescription.textContent = isPreviewMode
+          ? 'Sample players are making up believable answers.'
+          : 'Players are writing believable answers on their phones.';
         roundProgress.textContent = '';
-      });
+      }
+      socket.on('round-started', handleRoundStarted);
 
       socket.on('submission-progress', ({ submitted, total }) => {
         roundProgress.textContent = `${submitted} / ${total} answers submitted`;
       });
 
-      socket.on('voting-started', ({ choices, total }) => {
+      function handleVotingStarted({ choices, total }) {
         gamePhase.textContent = 'Choose the truth';
-        gameDescription.textContent = 'All answers are in. Players are voting on their phones.';
+        gameDescription.textContent = isPreviewMode
+          ? 'Sample answers are in. Pick the truth before the reveal.'
+          : 'All answers are in. Players are voting on their phones.';
         roundProgress.textContent = `0 / ${total} votes cast`;
         hostChoices.replaceChildren();
         choices.forEach(({ text }, index) => {
@@ -295,13 +835,14 @@
           item.append(number, answer);
           hostChoices.append(item);
         });
-      });
+      }
+      socket.on('voting-started', handleVotingStarted);
 
       socket.on('vote-progress', ({ voted, total }) => {
         roundProgress.textContent = `${voted} / ${total} votes cast`;
       });
 
-      socket.on('round-results', ({ choices, scores, roundNumber }) => {
+      function handleRoundResults({ choices, scores, roundNumber }) {
         gamePhase.textContent = `Round ${roundNumber} · Results`;
         gameHeading.textContent = 'The truth comes out.';
         gameDescription.textContent = 'Correct guesses earn 1,000 points. Each vote for a bluff earns its author 500.';
@@ -344,14 +885,196 @@
           item.append(rank, name, earned, total);
           scoreboard.append(item);
         });
-      });
+        document.getElementById('next-round-button').textContent = isPreviewMode ? 'Next preview round!' : 'Next round!';
+      }
+      socket.on('round-results', handleRoundResults);
 
       socket.on('round-cancelled', ({ message }) => {
         gamePanel.classList.add('hidden');
+        instructionsPanel.classList.add('hidden');
         lobbyPanel.classList.remove('hidden');
         hostMessage.textContent = message;
         startRoundButton.disabled = playerList.children.length < 2;
       });
+
+      function handlePuzzleStarted({ symbol, captainName, duration }) {
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        instructionsPanel.classList.add('hidden');
+        puzzlePanel.classList.remove('hidden');
+        document.getElementById('puzzle-symbol-icon').textContent = symbol.icon;
+        document.getElementById('puzzle-symbol-name').textContent = symbol.name;
+        document.getElementById('puzzle-captain-name').textContent = captainName;
+        document.getElementById('puzzle-host-status').textContent = 'The Captain has the wires. Manual Readers, get your clues across!';
+        document.getElementById('puzzle-result-overlay').classList.add('hidden');
+        document.getElementById('puzzle-result-overlay').classList.remove('flex');
+        const deadline = Date.now() + duration * 1000;
+        const timer = document.getElementById('puzzle-timer');
+        const updateTimer = () => {
+          const secondsRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          timer.textContent = String(secondsRemaining).padStart(2, '0');
+          timer.classList.toggle('text-[#ff765e]', secondsRemaining <= 10);
+        };
+        clearInterval(puzzleCountdownInterval);
+        updateTimer();
+        puzzleCountdownInterval = setInterval(updateTimer, 200);
+      }
+      socket.on('puzzle-started', handlePuzzleStarted);
+
+      socket.on('puzzle-tick', ({ secondsRemaining }) => {
+        const timer = document.getElementById('puzzle-timer');
+        timer.textContent = String(secondsRemaining).padStart(2, '0');
+        timer.classList.toggle('text-[#ff765e]', secondsRemaining <= 10);
+      });
+
+      function handlePuzzleEnded({ defused, selectedWire, reason }) {
+        clearInterval(puzzleCountdownInterval);
+        puzzleCountdownInterval = null;
+        const overlay = document.getElementById('puzzle-result-overlay');
+        const heading = document.getElementById('puzzle-result-heading');
+        heading.textContent = defused ? 'DEFUSED!' : 'EXPLODED!';
+        heading.className = `display mt-5 text-7xl leading-none sm:text-9xl ${defused ? 'text-[#c4f06a]' : 'text-[#ff4f5d]'}`;
+        document.getElementById('puzzle-result-symbol').textContent = defused ? '🎉' : '💥';
+        document.getElementById('puzzle-result-message').textContent = reason === 'timeout'
+          ? 'Time ran out!'
+          : defused ? `${selectedWire} wire was the right call.` : `${selectedWire} wire was the wrong call.`;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+      socket.on('puzzle-ended', handlePuzzleEnded);
+
+      socket.on('puzzle-returned', () => showLobbyAfterPuzzle('Puzzle complete. Start another game when you are ready.'));
+      socket.on('puzzle-cancelled', ({ message }) => showLobbyAfterPuzzle(message));
+
+      function handleSpyStarted({ duration, locations, playerCount }) {
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        puzzlePanel.classList.add('hidden');
+        instructionsPanel.classList.add('hidden');
+        spyPanel.classList.remove('hidden');
+        document.getElementById('spy-player-count').textContent = `${playerCount} players`;
+        document.getElementById('spy-host-status').textContent = 'Ask questions. Watch for suspicious answers.';
+        document.getElementById('spy-progress').textContent = '';
+        spyVotesReceived = 0;
+        spyVotesTotal = 0;
+        spyGuessReceived = false;
+        document.getElementById('spy-time-up-button').disabled = false;
+        document.getElementById('spy-time-up-button').classList.remove('hidden');
+        const list = document.getElementById('spy-location-list');
+        list.replaceChildren();
+        locations.forEach((location, index) => {
+          const item = document.createElement('li');
+          item.className = 'flex min-h-16 items-center gap-3 rounded-xl border-4 border-black bg-[#b9ff6b] px-4 py-3 text-black shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]';
+          const number = document.createElement('span');
+          number.className = 'mono grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xs font-bold';
+          number.textContent = String(index + 1).padStart(2, '0');
+          const label = document.createElement('span');
+          label.className = 'font-bold';
+          label.textContent = location;
+          item.append(number, label);
+          list.append(item);
+        });
+        const deadline = Date.now() + duration * 1000;
+        const timer = document.getElementById('spy-timer');
+        const updateTimer = () => {
+          const secondsRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          timer.textContent = `${String(Math.floor(secondsRemaining / 60)).padStart(2, '0')}:${String(secondsRemaining % 60).padStart(2, '0')}`;
+          timer.classList.toggle('text-[#ff765e]', secondsRemaining <= 15);
+        };
+        clearInterval(spyCountdownInterval);
+        updateTimer();
+        spyCountdownInterval = setInterval(updateTimer, 200);
+      }
+      socket.on('spyStarted', handleSpyStarted);
+
+      socket.on('spyTick', ({ secondsRemaining }) => {
+        const timer = document.getElementById('spy-timer');
+        timer.textContent = `${String(Math.floor(secondsRemaining / 60)).padStart(2, '0')}:${String(secondsRemaining % 60).padStart(2, '0')}`;
+        timer.classList.toggle('text-[#ff765e]', secondsRemaining <= 15);
+      });
+
+      function handleSpyVotingPhase({ players }) {
+        clearInterval(spyCountdownInterval);
+        spyCountdownInterval = null;
+        document.getElementById('spy-timer').textContent = 'VOTE';
+        document.getElementById('spy-timer').classList.remove('text-[#ff765e]');
+        document.getElementById('spy-host-status').textContent = isSpyPreview
+          ? "Time's up! The demo players are voting."
+          : "Time's up! Vote on your phones!";
+        document.getElementById('spy-time-up-button').classList.add('hidden');
+        document.getElementById('spy-preview-vote-controls').classList.toggle('hidden', !isSpyPreview);
+        spyVotesReceived = 0;
+        spyVotesTotal = players.length - 1;
+        spyGuessReceived = false;
+        updateSpyProgress();
+      }
+      socket.on('spyVotingPhase', handleSpyVotingPhase);
+
+      socket.on('spyVoteProgress', ({ votes, total }) => {
+        spyVotesReceived = votes;
+        spyVotesTotal = total;
+        updateSpyProgress();
+      });
+
+      socket.on('spyGuessProgress', () => {
+        spyGuessReceived = true;
+        updateSpyProgress();
+      });
+
+      function handleSpyResults(result) {
+        clearInterval(spyCountdownInterval);
+        spyCountdownInterval = null;
+        const overlay = document.getElementById('spy-result-overlay');
+        document.getElementById('spy-result-headline').textContent = result.localsCaughtSpy ? 'LOCALS WIN!' : 'THE SPY ESCAPES!';
+        document.getElementById('spy-result-name').textContent = `${result.spyName} was the Spy`;
+        document.getElementById('spy-result-location').textContent = `Secret location: ${result.location}`;
+        document.getElementById('spy-result-guess').textContent = result.spyGuessedLocation
+          ? `The Spy guessed ${result.spyGuess} correctly.`
+          : result.spyGuess ? `The Spy guessed ${result.spyGuess} and missed.` : 'The Spy did not submit a location guess.';
+        const votes = document.getElementById('spy-result-votes');
+        votes.replaceChildren();
+        result.votesByPlayer.forEach(({ name, votes: totalVotes }) => {
+          const item = document.createElement('li');
+          item.className = 'flex items-center justify-between rounded-lg border-2 border-black bg-[#b9ff6b] px-3 py-2 text-sm font-bold text-black';
+          const playerName = document.createElement('span');
+          playerName.textContent = name;
+          const count = document.createElement('span');
+          count.className = 'mono';
+          count.textContent = `${totalVotes} vote${totalVotes === 1 ? '' : 's'}`;
+          item.append(playerName, count);
+          votes.append(item);
+        });
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+      socket.on('spyResults', handleSpyResults);
+
+      socket.on('spyReturned', showLobbyAfterSpy);
+      socket.on('spyCancelled', ({ message }) => {
+        showLobbyAfterSpy();
+        hostMessage.textContent = message;
+      });
+
+      const previewMode = new URLSearchParams(window.location.search).get('preview');
+      if (previewMode === '1') startPreviewRound();
+      else if (previewMode === 'spy') {
+        selectedGame = 'spy';
+        document.querySelectorAll('.game-card').forEach((card) => {
+          card.setAttribute('aria-pressed', String(card.dataset.game === 'spy'));
+        });
+        selectionMessage.textContent = 'Find The Spy preview is ready.';
+        updateStartButton();
+        startSpyPreview();
+      }
+      else if (previewMode === 'defuse') {
+        selectedGame = 'defuse';
+        const defuseCard = document.querySelector('[data-game="defuse"]');
+        defuseCard.setAttribute('aria-pressed', 'true');
+        document.querySelector('[data-game="bluff"]').setAttribute('aria-pressed', 'false');
+        selectionMessage.textContent = 'Co-op Defuse preview is ready.';
+        updateStartButton();
+        startPuzzlePreview();
+      }
     </script>
   </body>
 </html>

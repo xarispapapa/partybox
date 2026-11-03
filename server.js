@@ -21,6 +21,53 @@ const questions = [
   { prompt: 'Which sea creature has three hearts? _____', answer: 'An octopus' },
   { prompt: 'What is the largest desert on Earth? _____', answer: 'The Antarctic Desert' }
 ];
+const puzzleSymbols = [
+  { name: 'Radioactive', icon: '☢', safeWire: 'Blue', unsafeWires: ['Red', 'Green'] },
+  { name: 'Biohazard', icon: '☣', safeWire: 'Green', unsafeWires: ['Red', 'Blue'] },
+  { name: 'Skull', icon: '☠', safeWire: 'Red', unsafeWires: ['Green', 'Blue'] }
+];
+const puzzleWires = ['Red', 'Green', 'Blue'];
+const puzzleDurationSeconds = 60;
+const puzzleResultDurationMs = 10000;
+const spyLocations = [
+  'Submarine',
+  'Casino',
+  'Space Station',
+  'Pirate Ship',
+  'Hospital',
+  'Bank',
+  'Cinema',
+  'Supermarket',
+  'Restaurant',
+  'School'
+];
+const spyDurationSeconds = 180;
+const gameInstructions = {
+  bluff: {
+    title: 'The Bluff Game',
+    bullets: [
+      'Read the weird trivia on the TV.',
+      'Type a believable lie on your phone.',
+      'Find the truth and trick your friends to steal their points!'
+    ]
+  },
+  spy: {
+    title: 'Find The Spy',
+    bullets: [
+      'Everyone gets the same secret location... except the SPY!',
+      'Ask each other questions to find the Spy.',
+      'The Spy must stay hidden and guess the location!'
+    ]
+  },
+  defuse: {
+    title: 'Co-op Puzzle',
+    bullets: [
+      'The TV shows a ticking bomb.',
+      'One player has the buttons, the rest have the instructions on their phones.',
+      'Talk out loud and fast to defuse it before time runs out!'
+    ]
+  }
+};
 
 app.get('/', (_request, response) => response.redirect('/host.html'));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -106,7 +153,7 @@ function createHostRoom(socket) {
     hostSocketId: socket.id,
     players: [],
     mobileUrl: mobileUrl.toString(),
-    game: { phase: 'lobby', roundNumber: 0, submissions: new Map(), votes: new Map(), choices: [] }
+    game: { phase: 'lobby', roundNumber: 0, submissions: new Map(), votes: new Map(), choices: [], puzzle: null, spyGame: null, instructionGameId: null }
   });
   socket.data.hostRoomCode = roomCode;
   socket.join(roomCode);
@@ -132,6 +179,112 @@ function sendPlayerList(roomCode) {
 function sendHost(roomCode, event, payload) {
   const room = rooms.get(roomCode);
   if (room) io.to(room.hostSocketId).emit(event, payload);
+}
+
+function clearPuzzleTimers(puzzle) {
+  if (!puzzle) return;
+  clearInterval(puzzle.tickTimer);
+  clearTimeout(puzzle.deadlineTimer);
+  clearTimeout(puzzle.returnTimer);
+}
+
+function cancelPuzzle(roomCode, message) {
+  const room = rooms.get(roomCode);
+  if (!room?.game.puzzle) return;
+
+  clearPuzzleTimers(room.game.puzzle);
+  room.game.puzzle = null;
+  room.game.phase = 'lobby';
+  io.to(roomCode).emit('puzzle-cancelled', { message });
+}
+
+function finishPuzzle(roomCode, selectedWire, reason = 'wire') {
+  const room = rooms.get(roomCode);
+  const puzzle = room?.game.puzzle;
+  if (!room || !puzzle || room.game.phase !== 'puzzle') return;
+
+  clearInterval(puzzle.tickTimer);
+  clearTimeout(puzzle.deadlineTimer);
+  puzzle.phase = 'results';
+  room.game.phase = 'puzzle-results';
+  const defused = selectedWire === puzzle.correctWire;
+  io.to(roomCode).emit('puzzle-ended', {
+    defused,
+    selectedWire,
+    reason
+  });
+
+  puzzle.returnTimer = setTimeout(() => {
+    const currentRoom = rooms.get(roomCode);
+    if (!currentRoom || currentRoom.game.puzzle !== puzzle) return;
+    currentRoom.game.phase = 'lobby';
+    currentRoom.game.puzzle = null;
+    io.to(roomCode).emit('puzzle-returned');
+  }, puzzleResultDurationMs);
+}
+
+function clearSpyTimers(spyGame) {
+  if (!spyGame) return;
+  clearInterval(spyGame.tickTimer);
+  clearTimeout(spyGame.discussionTimer);
+}
+
+function cancelSpyGame(roomCode, message) {
+  const room = rooms.get(roomCode);
+  if (!room?.game.spyGame) return;
+
+  clearSpyTimers(room.game.spyGame);
+  room.game.spyGame = null;
+  room.game.phase = 'lobby';
+  io.to(roomCode).emit('spyCancelled', { message });
+}
+
+function startSpyVoting(roomCode) {
+  const room = rooms.get(roomCode);
+  const spyGame = room?.game.spyGame;
+  if (!room || room.game.phase !== 'spy-discussion' || !spyGame) return false;
+
+  clearSpyTimers(spyGame);
+  room.game.phase = 'spy-voting';
+  const candidates = room.players.map(({ id, name }) => ({ id, name }));
+  sendHost(roomCode, 'spyVotingPhase', { players: candidates });
+  room.players.forEach((player) => {
+    if (player.id === spyGame.spyId) {
+      io.to(player.id).emit('spyVotingPhase', { role: 'spy', locations: spyLocations });
+    } else {
+      io.to(player.id).emit('spyVotingPhase', {
+        role: 'local',
+        candidates: candidates.filter(({ id }) => id !== player.id)
+      });
+    }
+  });
+  return true;
+}
+
+function finishSpyGame(roomCode) {
+  const room = rooms.get(roomCode);
+  const spyGame = room?.game.spyGame;
+  if (!room || room.game.phase !== 'spy-voting' || !spyGame) return;
+
+  const locals = room.players.filter(({ id }) => id !== spyGame.spyId);
+  if (spyGame.votes.size !== locals.length || !spyGame.spyGuess) return;
+
+  room.game.phase = 'spy-results';
+  const spyVotes = [...spyGame.votes.values()].filter((id) => id === spyGame.spyId).length;
+  const votesByPlayer = room.players.map(({ id, name }) => ({
+    name,
+    votes: [...spyGame.votes.values()].filter((votedId) => votedId === id).length
+  }));
+  io.to(roomCode).emit('spyResults', {
+    spyName: room.players.find(({ id }) => id === spyGame.spyId)?.name || 'Unknown',
+    location: spyGame.location,
+    spyGuess: spyGame.spyGuess,
+    localsCaughtSpy: spyVotes > locals.length / 2,
+    spyVotes,
+    totalVotes: locals.length,
+    spyGuessedLocation: spyGame.spyGuess === spyGame.location,
+    votesByPlayer
+  });
 }
 
 function shuffle(items) {
@@ -254,7 +407,7 @@ io.on('connection', (socket) => {
       return;
     }
 
-    if (room.game.phase === 'submissions' || room.game.phase === 'voting') {
+    if (room.game.phase === 'submissions' || room.game.phase === 'voting' || room.game.phase === 'puzzle' || room.game.phase === 'puzzle-results' || room.game.phase.startsWith('spy-')) {
       respond({ ok: false, error: 'This game is already in progress.' });
       return;
     }
@@ -269,10 +422,58 @@ io.on('connection', (socket) => {
     socket.join(roomCode);
     respond({ ok: true, name });
     sendPlayerList(roomCode);
+    if (room.game.phase === 'instructions') {
+      const details = gameInstructions[room.game.instructionGameId];
+      if (details) socket.emit('displayInstructions', { gameId: room.game.instructionGameId, ...details });
+    }
   };
 
   socket.on('joinRoom', handleJoinRoom);
   socket.on('join-room', handleJoinRoom);
+
+  socket.on('showInstructions', (payload = {}, acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+    const gameId = String(payload.gameId || '');
+
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can choose a game.' });
+      return;
+    }
+    if (!gameInstructions[gameId]) {
+      respond({ ok: false, error: 'Choose a supported game.' });
+      return;
+    }
+    if (room.game.phase !== 'lobby' && room.game.phase !== 'results') {
+      respond({ ok: false, error: 'Another game or instruction screen is already active.' });
+      return;
+    }
+
+    room.game.phase = 'instructions';
+    room.game.instructionGameId = gameId;
+    respond({ ok: true });
+    io.to(roomCode).emit('displayInstructions', { gameId, ...gameInstructions[gameId] });
+  });
+
+  socket.on('cancelInstructions', (acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can close the instructions.' });
+      return;
+    }
+    if (room.game.phase !== 'instructions') {
+      respond({ ok: false, error: 'The instruction screen is not active.' });
+      return;
+    }
+
+    room.game.phase = 'lobby';
+    room.game.instructionGameId = null;
+    respond({ ok: true });
+    io.to(roomCode).emit('instructionsCancelled');
+  });
 
   socket.on('start-round', (acknowledge = () => {}) => {
     const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
@@ -284,8 +485,8 @@ io.on('connection', (socket) => {
       return;
     }
 
-    if (room.game.phase !== 'lobby' && room.game.phase !== 'results') {
-      respond({ ok: false, error: 'A round is already in progress.' });
+    if (room.game.phase !== 'instructions' || room.game.instructionGameId !== 'bluff') {
+      respond({ ok: false, error: 'Open The Bluff Game instructions before starting.' });
       return;
     }
 
@@ -296,6 +497,7 @@ io.on('connection', (socket) => {
 
     const question = questions[randomInt(questions.length)];
     room.game.phase = 'submissions';
+    room.game.instructionGameId = null;
     room.game.roundNumber += 1;
     room.game.prompt = question.prompt;
     room.game.correctAnswer = question.answer;
@@ -309,6 +511,261 @@ io.on('connection', (socket) => {
       total: room.players.length
     });
     sendHost(roomCode, 'submission-progress', { submitted: 0, total: room.players.length });
+  });
+
+  socket.on('startPuzzleGame', (acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can start the puzzle.' });
+      return;
+    }
+
+    if (room.game.phase !== 'instructions' || room.game.instructionGameId !== 'defuse') {
+      respond({ ok: false, error: 'Open Co-op Puzzle instructions before starting.' });
+      return;
+    }
+
+    if (room.players.length < 2) {
+      respond({ ok: false, error: 'At least two players must join first.' });
+      return;
+    }
+
+    const captain = room.players[randomInt(room.players.length)];
+    const symbol = puzzleSymbols[randomInt(puzzleSymbols.length)];
+    const readers = room.players.filter(({ id }) => id !== captain.id);
+    const clueVariants = [
+      (wire) => `If the symbol is ${symbol.name}, do NOT cut the ${wire} wire.`,
+      (wire) => `The ${wire} wire is not safe with ${symbol.name}.`,
+      (wire) => `${symbol.name} rules out the ${wire} wire.`,
+      (wire) => `Keep the ${wire} wire connected for ${symbol.name}.`
+    ];
+    const clues = readers.length === 1
+      ? [`For ${symbol.name}, do NOT cut ${symbol.unsafeWires[0]} or ${symbol.unsafeWires[1]}.`]
+      : readers.map((_, index) => clueVariants[Math.floor(index / 2) % clueVariants.length](symbol.unsafeWires[index % 2]));
+
+    const puzzle = {
+      captainId: captain.id,
+      correctWire: symbol.safeWire,
+      symbol: { name: symbol.name, icon: symbol.icon },
+      deadline: Date.now() + puzzleDurationSeconds * 1000,
+      phase: 'playing',
+      tickTimer: null,
+      deadlineTimer: null,
+      returnTimer: null
+    };
+    room.game.puzzle = puzzle;
+    room.game.phase = 'puzzle';
+    room.game.instructionGameId = null;
+    respond({ ok: true });
+    sendHost(roomCode, 'puzzle-started', {
+      symbol: puzzle.symbol,
+      captainName: captain.name,
+      duration: puzzleDurationSeconds
+    });
+
+    readers.forEach((reader, index) => {
+      io.to(reader.id).emit('puzzle-started', {
+        role: 'reader',
+        symbol: puzzle.symbol,
+        clue: clues[index],
+        duration: puzzleDurationSeconds
+      });
+    });
+    io.to(captain.id).emit('puzzle-started', {
+      role: 'captain',
+      symbol: puzzle.symbol,
+      duration: puzzleDurationSeconds
+    });
+
+    puzzle.tickTimer = setInterval(() => {
+      if (room.game.phase !== 'puzzle' || room.game.puzzle !== puzzle) return;
+      const secondsRemaining = Math.max(0, Math.ceil((puzzle.deadline - Date.now()) / 1000));
+      sendHost(roomCode, 'puzzle-tick', { secondsRemaining });
+    }, 1000);
+    puzzle.deadlineTimer = setTimeout(() => finishPuzzle(roomCode, null, 'timeout'), puzzleDurationSeconds * 1000);
+  });
+
+  socket.on('puzzle-cut-wire', (payload = {}, acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.playerRoomCode;
+    const room = rooms.get(roomCode);
+    const puzzle = room?.game.puzzle;
+    const wire = String(payload.wire || '');
+
+    if (!room || room.game.phase !== 'puzzle' || !puzzle) {
+      respond({ ok: false, error: 'The puzzle is not active.' });
+      return;
+    }
+
+    if (socket.id !== puzzle.captainId) {
+      respond({ ok: false, error: 'Only the Captain can cut a wire.' });
+      return;
+    }
+
+    if (!puzzleWires.includes(wire)) {
+      respond({ ok: false, error: 'Choose a valid wire.' });
+      return;
+    }
+
+    respond({ ok: true });
+    finishPuzzle(roomCode, wire);
+  });
+
+  socket.on('startSpyGame', (acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can start Find The Spy.' });
+      return;
+    }
+
+    if (room.game.phase !== 'instructions' || room.game.instructionGameId !== 'spy') {
+      respond({ ok: false, error: 'Open Find The Spy instructions before starting.' });
+      return;
+    }
+
+    if (room.players.length < 3) {
+      respond({ ok: false, error: 'At least three players must join first.' });
+      return;
+    }
+
+    const spy = room.players[randomInt(room.players.length)];
+    const location = spyLocations[randomInt(spyLocations.length)];
+    const spyGame = {
+      spyId: spy.id,
+      location,
+      votes: new Map(),
+      spyGuess: null,
+      deadline: Date.now() + spyDurationSeconds * 1000,
+      tickTimer: null,
+      discussionTimer: null
+    };
+    room.game.spyGame = spyGame;
+    room.game.phase = 'spy-discussion';
+    room.game.instructionGameId = null;
+    respond({ ok: true });
+    sendHost(roomCode, 'spyStarted', {
+      duration: spyDurationSeconds,
+      locations: spyLocations,
+      playerCount: room.players.length
+    });
+
+    room.players.forEach((player) => {
+      io.to(player.id).emit('spyStarted', player.id === spy.id
+        ? { role: 'spy', locations: spyLocations, duration: spyDurationSeconds }
+        : { role: 'local', location, duration: spyDurationSeconds });
+    });
+
+    spyGame.tickTimer = setInterval(() => {
+      if (room.game.phase !== 'spy-discussion' || room.game.spyGame !== spyGame) return;
+      const secondsRemaining = Math.max(0, Math.ceil((spyGame.deadline - Date.now()) / 1000));
+      io.to(roomCode).emit('spyTick', { secondsRemaining });
+    }, 1000);
+    spyGame.discussionTimer = setTimeout(() => startSpyVoting(roomCode), spyDurationSeconds * 1000);
+  });
+
+  socket.on('endSpyDiscussion', (acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can end the discussion.' });
+      return;
+    }
+
+    if (!startSpyVoting(roomCode)) {
+      respond({ ok: false, error: 'The discussion phase is not active.' });
+      return;
+    }
+    respond({ ok: true });
+  });
+
+  socket.on('spySubmitVote', (payload = {}, acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.playerRoomCode;
+    const room = rooms.get(roomCode);
+    const spyGame = room?.game.spyGame;
+    const voter = room?.players.find(({ id }) => id === socket.id);
+    const candidateId = String(payload.candidateId || '');
+
+    if (!room || room.game.phase !== 'spy-voting' || !spyGame) {
+      respond({ ok: false, error: 'Spy voting is not open.' });
+      return;
+    }
+    if (!voter || socket.id === spyGame.spyId) {
+      respond({ ok: false, error: 'Only locals can vote for the spy.' });
+      return;
+    }
+    if (!room.players.some(({ id }) => id === candidateId) || candidateId === socket.id) {
+      respond({ ok: false, error: 'Choose another player from the room.' });
+      return;
+    }
+    if (spyGame.votes.has(socket.id)) {
+      respond({ ok: false, error: 'Your vote has already been counted.' });
+      return;
+    }
+
+    spyGame.votes.set(socket.id, candidateId);
+    respond({ ok: true });
+    const totalLocals = room.players.length - 1;
+    sendHost(roomCode, 'spyVoteProgress', { votes: spyGame.votes.size, total: totalLocals });
+    finishSpyGame(roomCode);
+  });
+
+  socket.on('spySubmitGuess', (payload = {}, acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.playerRoomCode;
+    const room = rooms.get(roomCode);
+    const spyGame = room?.game.spyGame;
+    const location = String(payload.location || '');
+
+    if (!room || room.game.phase !== 'spy-voting' || !spyGame) {
+      respond({ ok: false, error: 'The spy cannot guess right now.' });
+      return;
+    }
+    if (socket.id !== spyGame.spyId) {
+      respond({ ok: false, error: 'Only the spy can guess the location.' });
+      return;
+    }
+    if (!spyLocations.includes(location)) {
+      respond({ ok: false, error: 'Choose a location from the list.' });
+      return;
+    }
+    if (spyGame.spyGuess) {
+      respond({ ok: false, error: 'Your guess has already been submitted.' });
+      return;
+    }
+
+    spyGame.spyGuess = location;
+    respond({ ok: true });
+    io.to(spyGame.spyId).emit('spyGuessReceived');
+    sendHost(roomCode, 'spyGuessProgress', { submitted: true });
+    finishSpyGame(roomCode);
+  });
+
+  socket.on('returnSpyToLobby', (acknowledge = () => {}) => {
+    const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+    const roomCode = socket.data.hostRoomCode;
+    const room = rooms.get(roomCode);
+    if (!room || room.hostSocketId !== socket.id) {
+      respond({ ok: false, error: 'Only the host can return to the lobby.' });
+      return;
+    }
+    if (room.game.phase !== 'spy-results' || !room.game.spyGame) {
+      respond({ ok: false, error: 'Spy results are not ready yet.' });
+      return;
+    }
+
+    clearSpyTimers(room.game.spyGame);
+    room.game.spyGame = null;
+    room.game.phase = 'lobby';
+    respond({ ok: true });
+    io.to(roomCode).emit('spyReturned');
   });
 
   socket.on('submit-answer', (payload = {}, acknowledge = () => {}) => {
@@ -388,6 +845,8 @@ io.on('connection', (socket) => {
     if (hostRoomCode) {
       const room = rooms.get(hostRoomCode);
       if (room?.hostSocketId === socket.id) {
+        clearPuzzleTimers(room.game.puzzle);
+        clearSpyTimers(room.game.spyGame);
         room.players.forEach(({ id }) => {
           io.to(id).emit('host-disconnected');
         });
@@ -401,6 +860,10 @@ io.on('connection', (socket) => {
       room.players = room.players.filter(({ id }) => id !== socket.id);
       if (room.game.phase === 'submissions' || room.game.phase === 'voting') {
         cancelRound(playerRoomCode, 'A player left, so the round was cancelled. Start another round when everyone is ready.');
+      } else if (room.game.phase === 'puzzle') {
+        cancelPuzzle(playerRoomCode, 'A player disconnected, so the puzzle was cancelled.');
+      } else if (room.game.phase === 'spy-discussion' || room.game.phase === 'spy-voting') {
+        cancelSpyGame(playerRoomCode, 'A player disconnected, so Find The Spy was cancelled.');
       }
       sendPlayerList(playerRoomCode);
     }
